@@ -29,4 +29,20 @@ const protect = async (req, res, next) => {
   }
 };
 
-module.exports = { protect };
+// Like `protect`, but never rejects: public routes use it to personalise the
+// response (e.g. whether the viewer liked a post) when a valid token is sent.
+const identify = async (req, res, next) => {
+  const header = req.headers.authorization;
+  if (header && header.startsWith("Bearer")) {
+    try {
+      const decoded = jwt.verify(header.split(" ")[1], process.env.JWT_SECRET);
+      req.user = await User.findById(decoded.id).select("_id");
+    } catch (err) {
+      // Expired or invalid token: serve the anonymous response.
+      req.user = undefined;
+    }
+  }
+  next();
+};
+
+module.exports = { protect, identify };

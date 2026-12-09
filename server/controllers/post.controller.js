@@ -1,15 +1,19 @@
 const PostService = require("../service/post.service");
+const PostRepository = require("../repository/post.repository");
 
 exports.post = async (req, res) => {
   try {
-    const { title, summary, content, image } = req.body;
+    const { title, summary, content, image, category, tags, format } =
+      req.body;
     const userId = req.user.id;
     const postData = {
-      title: title,
-      summary: summary,
-      content: content,
-      // image: req.file.path,
-      image: image,
+      title,
+      summary,
+      content,
+      image,
+      category,
+      tags,
+      format,
       author: userId,
     };
 
@@ -23,16 +27,17 @@ exports.post = async (req, res) => {
 exports.getPost = async (req, res) => {
   try {
     const query = {
-      page: parseInt(req.query.page) || 1,
-      limit: parseInt(req.query.limit) || 10,
+      page: Math.max(1, parseInt(req.query.page) || 1),
+      limit: Math.min(50, Math.max(1, parseInt(req.query.limit) || 10)),
       category: req.query.category,
       tag: req.query.tag,
+      sort: req.query.sort === "popular" ? "popular" : "latest",
     };
 
-    const posts = await PostService.getAllPosts(query);
+    const posts = await PostService.getAllPosts(query, req.user?._id);
     res.status(posts.statusCode).json(posts);
   } catch (error) {
-    res.status(400).json({
+    res.status(500).json({
       status: "error",
       message: error.message,
     });
@@ -148,6 +153,19 @@ exports.deleteComment = async (req, res) => {
     res.status(result.statusCode).json(result);
   } catch (error) {
     res.status(400).json({ message: error.message });
+  }
+};
+
+exports.getTopTags = async (req, res) => {
+  try {
+    const limit = Math.min(30, Math.max(1, parseInt(req.query.limit) || 10));
+    const tags = await PostRepository.getTopTags(limit);
+    res.status(200).json({
+      status: "success",
+      tags: tags.map((t) => ({ name: t._id, count: t.count })),
+    });
+  } catch (error) {
+    res.status(500).json({ status: "error", message: "Could not load tags" });
   }
 };
 

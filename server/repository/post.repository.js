@@ -18,7 +18,7 @@ class PostRepository {
   }
 
   async getAllPosts(query) {
-    const { page = 1, limit = 10, category, tag } = query;
+    const { page = 1, limit = 10, category, tag, sort = "latest" } = query;
     const skip = (page - 1) * limit;
 
     let findQuery = {};
@@ -31,18 +31,31 @@ class PostRepository {
       findQuery.tags = tag;
     }
 
-    const posts = await Post.find(findQuery)
-      .skip(skip)
-      .limit(parseInt(limit))
-      .sort({ createdAt: -1 })
-      .populate({
+    let posts;
+    if (sort === "popular") {
+      // Rank by likes, then shares, then recency. Likes live in an array, so
+      // their count has to be computed in an aggregation before sorting.
+      posts = await Post.aggregate([
+        { $match: findQuery },
+        { $addFields: { likesCount: { $size: { $ifNull: ["$likes", []] } } } },
+        { $sort: { likesCount: -1, shareCount: -1, createdAt: -1 } },
+        { $skip: skip },
+        { $limit: parseInt(limit) },
+      ]);
+      posts = await Post.populate(posts, {
         path: "author",
         select: "username profilePicture bio",
-      })
-      .populate({
-        path: "comments.author",
-        select: "username profilePicture",
       });
+    } else {
+      posts = await Post.find(findQuery)
+        .skip(skip)
+        .limit(parseInt(limit))
+        .sort({ createdAt: -1 })
+        .populate({
+          path: "author",
+          select: "username profilePicture bio",
+        });
+    }
 
     const total = await Post.countDocuments(findQuery);
 
@@ -89,19 +102,25 @@ class PostRepository {
     return await Post.findByIdAndDelete(id);
   }
 
+  // $addToSet / $pull are idempotent, so double-clicks and retries can't
+  // double-count, and returning the updated document gives the true count.
   async likePost(postId, userId) {
-    const post = await Post.findById(postId);
-    if (!post.likes.includes(userId)) {
-      await post.updateOne({ $push: { likes: userId } });
-    }
+    const post = await Post.findByIdAndUpdate(
+      postId,
+      { $addToSet: { likes: userId } },
+      { new: true }
+    );
+    if (!post) throw new Error("Post not found");
     return post;
   }
 
   async unlikePost(postId, userId) {
-    const post = await Post.findById(postId);
-    if (post.likes.includes(userId)) {
-      await post.updateOne({ $pull: { likes: userId } });
-    }
+    const post = await Post.findByIdAndUpdate(
+      postId,
+      { $pull: { likes: userId } },
+      { new: true }
+    );
+    if (!post) throw new Error("Post not found");
     return post;
   }
 
@@ -167,14 +186,14 @@ class PostRepository {
       { score: { $meta: "textScore" } }
     )
       .sort({ score: { $meta: "textScore" } })
-      .populate("author", ["username"]);
+      .populate("author", ["username", "profilePicture", "bio"]);
   }
 
   async getUserPosts(userId, limit) {
     return await Post.find({ author: userId })
       .limit(limit)
       .sort({ createdAt: -1 })
-      .populate("author", ["username"])
+      .populate("author", ["username", "profilePicture", "bio"])
       .populate("comments.author", ["username"]);
   }
 
@@ -200,6 +219,16 @@ class PostRepository {
       console.error("Error populating post author:", error);
       throw new Error("Database error while populating post author");
     }
+  }
+
+  // Most-used tags across all posts, for the feed's tag list.
+  async getTopTags(limit = 10) {
+    return await Post.aggregate([
+      { $unwind: "$tags" },
+      { $group: { _id: { $toLower: "$tags" }, count: { $sum: 1 } } },
+      { $sort: { count: -1, _id: 1 } },
+      { $limit: limit },
+    ]);
   }
 }
 

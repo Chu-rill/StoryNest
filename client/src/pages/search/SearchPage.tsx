@@ -1,15 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
-import { searchPosts } from '../../services/postService';
-import { Post } from '../../types';
-import PostCard from '../../components/post/PostCard';
-import Input from '../../components/ui/Input';
-import { Search as SearchIcon } from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import { useSearchParams, Link } from "react-router-dom";
+import { searchPosts } from "../../services/postService";
+import { Post } from "../../types";
+import PostCard from "../../components/post/PostCard";
+import Input from "../../components/ui/Input";
+import LoadingSpinner from "../../components/ui/LoadingSpinner";
+import { Search as SearchIcon } from "lucide-react";
+import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 
 const SearchPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const query = searchParams.get('q') || '';
-  
+  const query = searchParams.get("q") || "";
+  useDocumentTitle(query ? `Search: ${query}` : "Search");
+
   const [searchResults, setSearchResults] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,13 +27,15 @@ const SearchPage: React.FC = () => {
   const performSearch = async (searchQuery: string) => {
     setIsLoading(true);
     setError(null);
-    
+
     try {
       const results = await searchPosts(searchQuery);
-      setSearchResults(results);
+      setSearchResults(results.posts);
     } catch (error) {
-      console.error('Search failed:', error);
-      setError('Failed to perform search. Please try again.');
+      console.error("Search failed:", error);
+      setError(
+        "Search isn’t working right now. Check your connection and try again.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -45,77 +50,79 @@ const SearchPage: React.FC = () => {
 
   const handlePostUpdate = (updatedPost: Post) => {
     setSearchResults(
-      searchResults.map((post) => (post.id === updatedPost.id ? updatedPost : post))
+      searchResults.map((post) =>
+        post.id === updatedPost.id ? updatedPost : post,
+      ),
     );
   };
 
   return (
-    <div className="max-w-4xl mx-auto py-6">
-      <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-6">
-        {query ? `Search results for "${query}"` : 'Search'}
+    <div className="mx-auto max-w-4xl pb-8">
+      <hr className="border-rule" />
+      <h1 className="mt-6 font-head text-head-lg [text-wrap:balance]">
+        {query ? <>Stories about “{query}”</> : "Find a story"}
       </h1>
-      
-      <div className="mb-8">
-        <form onSubmit={handleSearch}>
-          <Input
-            type="text"
-            placeholder="Search posts, tags, and topics..."
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            fullWidth
-            icon={<SearchIcon size={18} className="text-gray-500 dark:text-gray-400" />}
-          />
-        </form>
+
+      <form onSubmit={handleSearch} role="search" className="mt-6">
+        <Input
+          type="search"
+          aria-label="Search stories"
+          placeholder="Search titles, summaries and tags"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          fullWidth
+          icon={<SearchIcon size={18} />}
+        />
+      </form>
+
+      <div aria-live="polite" className="border-t-[3px] border-rule">
+        {isLoading ? (
+          <div className="flex h-48 items-center justify-center">
+            <LoadingSpinner size="lg" text="Searching…" />
+          </div>
+        ) : error ? (
+          <p
+            role="alert"
+            className="mt-6 border-2 border-danger bg-danger-tint p-4 text-ink"
+          >
+            {error}
+          </p>
+        ) : query && searchResults.length === 0 ? (
+          <div className="py-12 text-center">
+            <h2 className="font-head text-head-md">
+              Nothing matched “{query}”
+            </h2>
+            <p className="mx-auto mt-3 max-w-md font-serif text-lede text-ink-2">
+              Try a shorter word, or a tag like{" "}
+              <span className="text-ink">travel</span>. Or browse{" "}
+              <Link to="/" className="text-press-fg underline">
+                the front page
+              </Link>
+              .
+            </p>
+          </div>
+        ) : query ? (
+          <>
+            <p className="pt-3 font-label text-folio text-ink-3 tabular-nums">
+              {searchResults.length}{" "}
+              {searchResults.length === 1 ? "story" : "stories"}
+            </p>
+            <div className="divide-y divide-rule-soft">
+              {searchResults.map((post) => (
+                <PostCard
+                  key={post.id}
+                  post={post}
+                  onPostUpdate={handlePostUpdate}
+                />
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className="py-12 text-center font-serif text-lede text-ink-2">
+            Search by a word from the title, the summary, or a tag.
+          </p>
+        )}
       </div>
-      
-      {isLoading ? (
-        <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-        </div>
-      ) : error ? (
-        <div className="p-4 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-md">
-          {error}
-        </div>
-      ) : query && searchResults.length === 0 ? (
-        <div className="text-center py-12">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-            No results found
-          </h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">
-            We couldn't find any posts matching your search query.
-          </p>
-          <p className="text-gray-600 dark:text-gray-400">
-            Try different keywords or check out our{' '}
-            <Link to="/" className="text-blue-600 dark:text-blue-400 hover:underline">
-              latest posts
-            </Link>
-            .
-          </p>
-        </div>
-      ) : query ? (
-        <div className="space-y-6">
-          <p className="text-gray-600 dark:text-gray-400 mb-4">
-            Found {searchResults.length} {searchResults.length === 1 ? 'result' : 'results'}
-          </p>
-          
-          {searchResults.map((post) => (
-            <PostCard
-              key={post.id}
-              post={post}
-              onPostUpdate={handlePostUpdate}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-12">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-            Search for content
-          </h2>
-          <p className="text-gray-600 dark:text-gray-400">
-            Enter keywords above to find posts, topics, and more.
-          </p>
-        </div>
-      )}
     </div>
   );
 };

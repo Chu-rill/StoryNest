@@ -1,43 +1,54 @@
-import React from 'react';
-import { Outlet } from 'react-router-dom';
-import Navbar from './Navbar';
-import Footer from './Footer';
-import { Toaster } from 'react-hot-toast';
+import React, { Suspense } from "react";
+import { Outlet } from "react-router-dom";
+import Navbar from "./Navbar";
+import Footer from "./Footer";
+import { Toaster } from "react-hot-toast";
+import RouteEffects from "./RouteEffects";
 
 const Layout: React.FC = () => {
   return (
-    <div className="flex flex-col min-h-screen bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100">
+    <div className="flex min-h-screen flex-col bg-paper text-ink">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-sheet focus:px-4 focus:py-2 focus:text-ink"
+      >
+        Skip to content
+      </a>
       <Navbar />
-      <main className="flex-grow container mx-auto px-4 py-6 md:py-8">
-        <Outlet />
+      <RouteEffects />
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-[80rem] flex-grow px-4 py-6 focus:outline-none sm:px-6 md:py-8"
+      >
+        {/* Pages load on first visit; the band and footer stay put meanwhile. */}
+        <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
+          <Outlet />
+        </Suspense>
       </main>
       <Footer />
       <Toaster
-        position="top-right"
+        position="bottom-center"
         toastOptions={{
           duration: 4000,
           style: {
-            background: 'var(--toaster-bg, #ffffff)',
-            color: 'var(--toaster-color, #1f2937)',
-            borderRadius: '0.5rem',
-            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+            background: "var(--toaster-bg)",
+            color: "var(--toaster-color)",
+            borderRadius: "0",
+            border: "1px solid rgb(var(--rule))",
+            fontFamily: '"Archivo Variable", sans-serif',
+            boxShadow: "0 6px 20px -8px rgba(0, 0, 0, 0.35)",
           },
           success: {
-            style: {
-              border: '1px solid #10B981',
-            },
             iconTheme: {
-              primary: '#10B981',
-              secondary: '#FFFFFF',
+              primary: "rgb(var(--press))",
+              secondary: "rgb(var(--press-on))",
             },
           },
           error: {
-            style: {
-              border: '1px solid #EF4444',
-            },
             iconTheme: {
-              primary: '#EF4444',
-              secondary: '#FFFFFF',
+              primary: "rgb(var(--danger))",
+              secondary: "rgb(var(--paper))",
             },
           },
         }}

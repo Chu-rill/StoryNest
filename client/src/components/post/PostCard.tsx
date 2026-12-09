@@ -1,26 +1,37 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { promptLogin } from "../auth/promptLogin";
 import { formatDistanceToNow } from "date-fns";
-import { Heart, MessageCircle, Share2 } from "lucide-react";
+import { Heart } from "lucide-react";
 import { Post } from "../../types";
 import Avatar from "../ui/Avatar";
-import Card, { CardBody } from "../ui/Card";
 import { useAuth } from "../../contexts/AuthContext";
 import { likePost, unlikePost, sharePost } from "../../services/postService";
 import toast from "react-hot-toast";
+import { shareStory, SHARE_DONE_MESSAGE } from "../../utils/shareStory";
 
 interface PostCardProps {
   post: Post;
   onPostUpdate?: (updatedPost: Post) => void;
+  /** lead: front-page lead story; row: a story in a list; brief: compact headline entry. */
+  variant?: "lead" | "row" | "brief";
 }
 
-const PostCard: React.FC<PostCardProps> = ({ post, onPostUpdate }) => {
+const PostCard: React.FC<PostCardProps> = ({
+  post,
+  onPostUpdate,
+  variant = "row",
+}) => {
   const { isAuthenticated, user } = useAuth();
+  const isOwn = !!user?.id && post.author?._id === user.id;
   const [isSharing, setIsSharing] = React.useState(false);
 
-  // More robust isLiked check using useMemo (similar to PostDetailPage)
-  const isLiked = React.useMemo(() => {
-    if (!user?.id || !isAuthenticated || !post?.likes) return false;
+  // Feed responses state the viewer's like directly; other sources only send
+  // the likes array, so fall back to looking for the viewer in it.
+  const serverLiked = React.useMemo(() => {
+    if (!user?.id || !isAuthenticated) return false;
+    if (typeof post?.isLiked === "boolean") return post.isLiked;
+    if (!post?.likes) return false;
 
     // Check if likes is an array (new format) or if we have isLiked property (legacy format)
     if (Array.isArray(post.likes)) {
@@ -39,13 +50,14 @@ const PostCard: React.FC<PostCardProps> = ({ post, onPostUpdate }) => {
       return !!found;
     }
 
-    // Fallback to isLiked property if available (legacy support)
-    return post.isLiked || false;
+    return false;
   }, [user?.id, post?.likes, post?.isLiked, isAuthenticated]);
 
   // Check if user has already shared this post
   const hasShared = React.useMemo(() => {
-    if (!user?.id || !isAuthenticated || !post?.shares) return false;
+    if (!user?.id || !isAuthenticated) return false;
+    if (typeof post?.hasShared === "boolean") return post.hasShared;
+    if (!post?.shares) return false;
 
     // Only check if shares is an array
     if (Array.isArray(post.shares)) {
@@ -65,299 +77,387 @@ const PostCard: React.FC<PostCardProps> = ({ post, onPostUpdate }) => {
     }
 
     return false;
-  }, [user?.id, post?.shares, isAuthenticated]);
+  }, [user?.id, post?.shares, post?.hasShared, isAuthenticated]);
 
-  // Helper function to get likes count safely
-  const getLikesCount = (): number => {
-    if (!post?.likes) return 0;
+  const serverLikesCount =
+    post?.likesCount ?? (Array.isArray(post?.likes) ? post.likes.length : 0);
 
-    // If likes is an array, return its length
-    if (Array.isArray(post.likes)) {
-      return post.likes.length;
-    }
+  // Local like state so the heart responds immediately; it re-syncs whenever
+  // the post data from the server changes.
+  const [like, setLike] = React.useState({
+    liked: serverLiked,
+    count: serverLikesCount,
+  });
+  const likePending = React.useRef(false);
+  React.useEffect(() => {
+    setLike({ liked: serverLiked, count: serverLikesCount });
+  }, [serverLiked, serverLikesCount]);
+  const isLiked = like.liked;
 
-    // If likes is a number (legacy format), return it directly
-    if (typeof post.likes === "number") {
-      return post.likes;
-    }
-
-    return 0;
-  };
-
-  // Helper function to get shares count safely
-  const getSharesCount = (): number => {
-    // Use shareCount if available, otherwise fall back to shares array length
-    if (post?.shareCount !== undefined) return post.shareCount;
-    if (!post?.shares) return 0;
-    return Array.isArray(post.shares) ? post.shares.length : 0;
-  };
-
+  const location = useLocation();
+  const [popHeart, setPopHeart] = React.useState(false);
   const handleLike = async () => {
     if (!isAuthenticated || !user) {
-      toast.error("Please log in to like posts");
+      promptLogin("like stories", location);
       return;
     }
+    // Ignore taps while a request is in flight so rapid clicks can't race.
+    if (likePending.current) return;
+    likePending.current = true;
+
+    const previous = like;
+    const nextLiked = !previous.liked;
+    setPopHeart(nextLiked);
+    setLike({
+      liked: nextLiked,
+      count: Math.max(0, previous.count + (nextLiked ? 1 : -1)),
+    });
 
     try {
-      let updatedPost;
-
-      if (isLiked) {
-        updatedPost = await unlikePost(post.id);
-        toast.success("Post unliked");
-      } else {
-        updatedPost = await likePost(post.id);
-        toast.success("Post liked");
-      }
-
-      // If API returns updated post data, use it
-      if (updatedPost && updatedPost.id && onPostUpdate) {
-        const processedPost = {
-          ...updatedPost,
-          likes: updatedPost.likes || [],
-          tags: updatedPost.tags || [],
-          shares: updatedPost.shares || post.shares || [],
-          shareCount: updatedPost.shareCount || post.shareCount || 0,
-        };
-        onPostUpdate(processedPost);
-      } else if (onPostUpdate) {
-        // Fallback: manually update the likes array or count
-        if (Array.isArray(post.likes)) {
-          // Handle array format
-          const newLikes = isLiked
-            ? post.likes.filter((like: any) => {
-                if (typeof like === "string") return like !== user.id;
-                if (typeof like === "object" && like !== null) {
-                  return (
-                    like.id !== user.id &&
-                    like._id !== user.id &&
-                    like.userId !== user.id
-                  );
-                }
-                return true;
-              })
-            : [...post.likes, { id: user.id, userId: user.id }];
-
-          const updatedPostData = {
-            ...post,
-            likes: newLikes,
-          };
-
-          onPostUpdate(updatedPostData);
-        } else {
-          // Handle legacy number format
-          const currentCount = typeof post.likes === "number" ? post.likes : 0;
-          const newCount = isLiked
-            ? Math.max(0, currentCount - 1)
-            : currentCount + 1;
-
-          const updatedPostData = {
-            ...post,
-            likes: Array(newCount).fill({ id: user.id, userId: user.id }),
-          };
-
-          onPostUpdate(updatedPostData);
-        }
-      }
+      const result = nextLiked
+        ? await likePost(post.id)
+        : await unlikePost(post.id);
+      const confirmed = {
+        liked: result.isLiked ?? nextLiked,
+        count: result.likesCount ?? previous.count + (nextLiked ? 1 : -1),
+      };
+      setLike(confirmed);
+      onPostUpdate?.({
+        ...post,
+        isLiked: confirmed.liked,
+        likesCount: confirmed.count,
+      });
     } catch (error) {
       console.error("Failed to update like status:", error);
-      toast.error("Failed to update like status");
+      setLike(previous);
+      toast.error("Couldn’t save that like. Try again.");
+    } finally {
+      likePending.current = false;
     }
   };
 
   const handleShare = async () => {
     setIsSharing(true);
-
     try {
-      // First, record the share in the backend
-      if (isAuthenticated && user) {
+      const outcome = await shareStory({
+        title: post.title,
+        summary: post.summary,
+        url: window.location.origin + "/post/" + post.id,
+      });
+      if (outcome === "cancelled") return;
+      toast.success(SHARE_DONE_MESSAGE[outcome]);
+
+      // Only now that it has happened, count it (once per reader).
+      if (isAuthenticated && user && !hasShared) {
         try {
-          const updatedPost = await sharePost(post.id);
-
-          // Update post state with new share data
-          if (updatedPost && updatedPost.post.id && onPostUpdate) {
-            const processedPost = {
-              ...updatedPost.post,
-              likes: updatedPost.post.likes || post.likes || [],
-              tags: updatedPost.post.tags || post.tags || [],
-              shares: updatedPost.post.shares || [],
-              shareCount: updatedPost.post.shareCount || 0,
-            };
-            onPostUpdate(processedPost);
-          } else if (onPostUpdate) {
-            // Fallback: manually update share count
-            const newShares = hasShared
-              ? post.shares
-              : [
-                  ...(post.shares || []),
-                  {
-                    id: user.id,
-                    userId: user.id,
-                    sharedAt: new Date().toISOString(),
-                  },
-                ];
-
-            onPostUpdate({
-              ...post,
-              shares: newShares,
-              shareCount: (post.shareCount || 0) + (hasShared ? 0 : 1),
-            });
-          }
+          const updated = await sharePost(post.id);
+          onPostUpdate?.({
+            ...post,
+            shares: updated?.post?.shares || post.shares || [],
+            shareCount: updated?.post?.shareCount ?? (post.shareCount || 0) + 1,
+            hasShared: true,
+          });
         } catch (apiError) {
+          // The story was shared; only the tally missed it.
           console.error("Failed to record share:", apiError);
-          // Continue with share functionality even if API fails
         }
       }
-
-      // Then handle the actual sharing
-      if (navigator.share) {
-        await navigator.share({
-          title: post.title,
-          text: post.summary,
-          url: window.location.origin + "/post/" + post.id,
-        });
-        toast.success("Post shared successfully!");
-      } else {
-        // Fallback for browsers that don't support navigator.share
-        await navigator.clipboard.writeText(
-          window.location.origin + "/post/" + post.id
-        );
-        toast.success("Link copied to clipboard!");
-      }
-    } catch (error: unknown) {
-      // Handle share cancellation or other errors
-      if (error instanceof Error && error.name !== "AbortError") {
-        console.error("Error sharing:", error);
-        toast.error("Failed to share post");
-      }
+    } catch (error) {
+      console.error("Error sharing:", error);
+      toast.error("Couldn’t share that story. Try again.");
     } finally {
       setIsSharing(false);
     }
   };
 
-  const likesCount = getLikesCount();
-  const sharesCount = getSharesCount();
+  const likesCount = like.count;
+  const postUrl = `/post/${post.id}`;
+  const authorUrl = post.author?._id ? `/user/${post.author._id}` : undefined;
+  const readMinutes = estimateReadMinutes(post.content);
+  const opening =
+    variant === "lead" ? openingWords(post.content, post.summary) : "";
+  // Lists from older endpoints may omit the date; skip it rather than crash.
+  const postedAt =
+    post.createdAt && !isNaN(Date.parse(post.createdAt))
+      ? new Date(post.createdAt)
+      : null;
 
-  return (
-    <Card
-      hoverable
-      className="transition-all duration-300 mb-4 overflow-hidden"
-    >
-      <CardBody className="p-0">
-        <div className="flex flex-col">
-          {/* Post Header */}
-          <div className="p-4 flex items-center space-x-3">
-            {post.author && (
-              <>
-                <Link to={`/user/${post.author?._id}`}>
-                  <Avatar
-                    src={post.author?.profilePicture}
-                    fallback={post.author.username}
-                    size="md"
-                  />
-                </Link>
-                <div className="flex-1">
-                  <Link
-                    to={`/user/${post.author._id}`}
-                    className="font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400"
-                  >
-                    {post.author.username}
-                  </Link>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {formatDistanceToNow(new Date(post.createdAt), {
-                      addSuffix: true,
-                    })}
-                  </p>
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Post Image (if available) */}
-          {post.image && (
-            <Link to={`/post/${post.id}`}>
-              <div className="aspect-w-16 aspect-h-9 bg-gray-100 dark:bg-gray-800">
-                <img
-                  src={post.image}
-                  alt={post.title}
-                  className="w-full object-cover"
+  // Every item carries its own separator, and one that starts a line is
+  // clipped away (see .byline in index.css), so a byline that wraps on a
+  // phone never opens a line with a stray "·".
+  const byline = (
+    <div className="byline font-sans text-meta text-ink-3">
+      <p className="byline-row">
+        {post.author && authorUrl ? (
+          <span className="byline-item">
+            <span className="sr-only">By </span>
+            <Link
+              to={authorUrl}
+              className="hit inline-flex items-center gap-1.5 font-semibold text-ink hover:text-press-fg hover:underline"
+            >
+              {variant !== "brief" && (
+                <Avatar
+                  src={post.author.profilePicture}
+                  fallback={post.author.username}
+                  size="xs"
                 />
-              </div>
+              )}
+              {post.author.username}
             </Link>
-          )}
-
-          {/* Post Content */}
-          <div className="p-4">
-            <Link to={`/post/${post.id}`} className="block mb-2">
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400">
-                {post.title}
-              </h2>
+          </span>
+        ) : (
+          <span className="byline-item">Unknown writer</span>
+        )}
+        {isOwn && (
+          <span className="byline-item font-label text-folio text-press-fg">
+            Yours
+          </span>
+        )}
+        {postedAt && (
+          <span className="byline-item">
+            <time dateTime={post.createdAt}>
+              {formatDistanceToNow(postedAt, { addSuffix: true })}
+            </time>
+          </span>
+        )}
+        {variant !== "brief" && readMinutes > 0 && (
+          <span className="byline-item hidden sm:inline">
+            {readMinutes} min read
+          </span>
+        )}
+        {/* Rows can be liked where the count is printed; the lead has its
+            own action line, and responses link to the story's thread. */}
+        {variant === "row" && (
+          <span className="byline-item">
+            <button
+              type="button"
+              onClick={handleLike}
+              aria-pressed={isLiked}
+              className={`hit inline-flex items-center gap-1 hover:text-ink ${isLiked ? "text-press-fg hover:text-press-fg" : ""}`}
+            >
+              <Heart
+                size={13}
+                aria-hidden="true"
+                fill={isLiked ? "currentColor" : "none"}
+                strokeWidth={isLiked ? 2.25 : 1.75}
+                className={popHeart && isLiked ? "like-pop" : undefined}
+                onAnimationEnd={() => setPopHeart(false)}
+              />
+              {like.count > 0 ? (
+                <>
+                  <span className="sr-only">Like, </span>
+                  <span className="tabular-nums">{like.count}</span>{" "}
+                  {like.count === 1 ? "like" : "likes"}
+                </>
+              ) : (
+                "Like"
+              )}
+            </button>
+          </span>
+        )}
+        {variant === "row" && (post.commentsCount ?? 0) > 0 && (
+          <span className="byline-item">
+            <Link
+              to={`/post/${post.id}#responses`}
+              className="hit hover:text-ink hover:underline"
+            >
+              {post.commentsCount}{" "}
+              {post.commentsCount === 1 ? "response" : "responses"}
             </Link>
-            <p className="text-gray-600 dark:text-gray-300 mb-3 line-clamp-3">
-              {post.summary}
-            </p>
+          </span>
+        )}
+      </p>
+    </div>
+  );
 
-            {/* Tags */}
-            {post.tags && post.tags.length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-3">
-                {post.tags.map((tag, index) => (
-                  <Link
-                    key={index}
-                    to={`/tag/${tag}`}
-                    className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800 transition-colors"
-                  >
-                    #{tag}
-                  </Link>
-                ))}
-              </div>
-            )}
+  const flag = post.category ? (
+    <span className="flag">{post.category}</span>
+  ) : null;
 
-            {/* Post Actions */}
-            <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-100 dark:border-gray-700">
-              <button
-                onClick={handleLike}
-                disabled={!isAuthenticated}
-                className={`flex items-center space-x-1 transition-colors ${
-                  isLiked
-                    ? "text-red-500 dark:text-red-400"
-                    : "text-gray-500 dark:text-gray-400 hover:text-red-500 dark:hover:text-red-400"
-                } ${
-                  !isAuthenticated
-                    ? "opacity-50 cursor-not-allowed"
-                    : "cursor-pointer"
-                }`}
-              >
-                <Heart size={18} fill={isLiked ? "currentColor" : "none"} />
-                <span>{likesCount}</span>
-              </button>
+  // Compact entry for the "In brief" column
+  if (variant === "brief") {
+    return (
+      <article className="py-4">
+        {flag}
+        <h3 className={`font-head text-head-sm ${flag ? "mt-2" : ""}`}>
+          <Link to={postUrl} className="hover:underline decoration-2">
+            {post.title}
+          </Link>
+        </h3>
+        <div className="mt-1.5">{byline}</div>
+      </article>
+    );
+  }
 
-              <Link
-                to={`/post/${post.id}`}
-                className="flex items-center space-x-1 text-gray-500 dark:text-gray-400 hover:text-blue-500 dark:hover:text-blue-400"
-              >
-                <MessageCircle size={18} />
-                <span>{post.commentsCount}</span>
-              </Link>
+  const responses = post.commentsCount ?? 0;
+  const actions = (
+    <div className="mt-4 flex flex-wrap items-center gap-x-1 font-sans text-ui text-ink-2">
+      <button
+        onClick={handleLike}
+        aria-pressed={isLiked}
+        className={`-ml-2 inline-flex min-h-[44px] items-center gap-1.5 px-2 hover:text-ink ${isLiked ? "text-press-fg" : ""}`}
+      >
+        <Heart
+          size={17}
+          aria-hidden="true"
+          fill={isLiked ? "currentColor" : "none"}
+          strokeWidth={isLiked ? 2.25 : 1.75}
+          className={popHeart && isLiked ? "like-pop" : undefined}
+          onAnimationEnd={() => setPopHeart(false)}
+        />
+        <span className="min-w-[2.3em] text-left tabular-nums">
+          {likesCount > 0
+            ? `${likesCount} ${likesCount === 1 ? "like" : "likes"}`
+            : "Like"}
+        </span>
+      </button>
+      <span aria-hidden="true" className="text-ink-3">
+        ·
+      </span>
+      <Link
+        to={`${postUrl}#responses`}
+        className="inline-flex min-h-[44px] items-center px-2 hover:text-ink hover:underline"
+      >
+        {responses > 0
+          ? `${responses} ${responses === 1 ? "response" : "responses"}`
+          : "Respond"}
+      </Link>
+      <span aria-hidden="true" className="text-ink-3">
+        ·
+      </span>
+      <button
+        onClick={handleShare}
+        disabled={isSharing}
+        className={`inline-flex min-h-[44px] items-center px-2 hover:text-ink hover:underline disabled:opacity-50 ${hasShared ? "text-press-fg" : ""}`}
+      >
+        Share
+      </button>
+    </div>
+  );
 
-              <button
-                onClick={handleShare}
-                disabled={isSharing}
-                className={`flex items-center space-x-1 transition-colors ${
-                  hasShared
-                    ? "text-blue-500 dark:text-blue-400"
-                    : "text-gray-500 dark:text-gray-400 hover:text-blue-500 dark:hover:text-blue-400"
-                } ${
-                  isSharing ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
-                }`}
-              >
-                <Share2 size={18} fill={hasShared ? "currentColor" : "none"} />
-                <span>{sharesCount}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </CardBody>
-    </Card>
+  // The front-page lead
+  if (variant === "lead") {
+    return (
+      <article className="pb-8">
+        {post.image && (
+          <Link
+            to={postUrl}
+            tabIndex={-1}
+            aria-hidden="true"
+            className="mb-5 block overflow-hidden bg-sheet"
+          >
+            <img
+              src={post.image}
+              alt=""
+              loading="lazy"
+              className="aspect-[16/9] w-full object-cover"
+            />
+          </Link>
+        )}
+        {flag}
+        <h2 className="mt-3 font-head text-head-lg [text-wrap:balance]">
+          <Link
+            to={postUrl}
+            className="hover:underline decoration-[3px] underline-offset-[6px]"
+          >
+            {post.title}
+          </Link>
+        </h2>
+        <div className="mt-4">{byline}</div>
+        {post.summary && (
+          <p className="mt-4 max-w-[40rem] font-serif text-dek text-ink-2">
+            {post.summary}
+          </p>
+        )}
+        {!post.image && opening && (
+          // Only beside the rail (lg), where an empty column would show.
+          <p className="mt-4 hidden max-w-[40rem] font-serif text-summary text-ink lg:block">
+            {opening}{" "}
+            <Link
+              to={postUrl}
+              className="whitespace-nowrap font-sans text-ui font-semibold text-press-fg underline underline-offset-2"
+            >
+              Continue reading
+              <span className="sr-only">: {post.title}</span>
+            </Link>
+          </p>
+        )}
+        {actions}
+      </article>
+    );
+  }
+
+  // A standard story row
+  return (
+    <article className="grid gap-5 py-6 sm:grid-cols-[1fr_auto]">
+      <div className="min-w-0">
+        {flag}
+        <h2 className="mt-2.5 font-head text-head-md [text-wrap:balance]">
+          <Link
+            to={postUrl}
+            className="hover:underline decoration-2 underline-offset-4"
+          >
+            {post.title}
+          </Link>
+        </h2>
+        <div className="mt-2.5">{byline}</div>
+        {post.summary && (
+          <p className="mt-3 line-clamp-3 max-w-[40rem] font-serif text-summary text-ink-2">
+            {post.summary}
+          </p>
+        )}
+      </div>
+      {post.image && (
+        <Link
+          to={postUrl}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="hidden self-start overflow-hidden bg-sheet sm:block"
+        >
+          <img
+            src={post.image}
+            alt=""
+            loading="lazy"
+            className="aspect-[4/3] w-44 object-cover"
+          />
+        </Link>
+      )}
+    </article>
   );
 };
+
+// Rough reading time from the post body (HTML or Markdown).
+function estimateReadMinutes(content?: string): number {
+  if (!content) return 0;
+  const words = content
+    .replace(/<[^>]*>/g, " ")
+    .replace(/[#*_`>[\]()!-]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  return words ? Math.max(1, Math.round(words / 230)) : 0;
+}
+
+/**
+ * The first lines of a story as plain text, for a lead with no picture.
+ * Empty when the story is too short to add anything to its summary.
+ */
+function openingWords(content?: string, summary?: string, max = 60): string {
+  if (!content) return "";
+  const words = content
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ") // markdown images
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1") // markdown links keep their text
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/(^|\s)[#>*_`~-]+/g, " ")
+    .replace(/[*_`~]+/g, "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length < 25) return "";
+  const text = words.slice(0, max).join(" ");
+  if (summary && text.startsWith(summary.trim().slice(0, 40))) return "";
+  return words.length > max ? text.replace(/[.,;:!?]$/, "") + "…" : text;
+}
 
 export default PostCard;

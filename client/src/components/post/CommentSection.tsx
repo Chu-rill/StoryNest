@@ -1,3 +1,5 @@
+import { Link, useLocation } from "react-router-dom";
+import { promptLogin } from "../auth/promptLogin";
 import React, { useState, useEffect } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { Trash2 } from "lucide-react";
@@ -22,6 +24,7 @@ const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
   const [newComment, setNewComment] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const { user, isAuthenticated } = useAuth();
+  const location = useLocation();
 
   useEffect(() => {
     const fetchComments = async () => {
@@ -40,12 +43,12 @@ const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
     e.preventDefault();
 
     if (!isAuthenticated) {
-      toast.error("Please log in to comment");
+      promptLogin("write a response", location);
       return;
     }
 
     if (!newComment.trim()) {
-      toast.error("Comment cannot be empty");
+      toast.error("Write something before posting");
       return;
     }
 
@@ -58,10 +61,10 @@ const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
       setComments(fetchedComments.comments);
 
       setNewComment("");
-      toast.success("Comment added successfully");
+      toast.success("Response posted");
     } catch (error) {
       console.error("Comment error:", error);
-      toast.error("Failed to add comment");
+      toast.error("Couldn’t post your response. Try again.");
     } finally {
       setIsLoading(false);
     }
@@ -71,98 +74,108 @@ const CommentSection: React.FC<CommentSectionProps> = ({ postId }) => {
     try {
       await deleteComment(postId, commentId);
       setComments(comments.filter((comment) => comment.id !== commentId));
-      toast.success("Comment deleted successfully");
+      toast.success("Response deleted");
     } catch (error) {
-      toast.error("Failed to delete comment");
+      toast.error("Couldn’t delete that response. Try again.");
     }
   };
 
   return (
-    <div className="mt-8">
-      <h3 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">
-        Comments ({comments.length})
-      </h3>
+    <section
+      id="responses"
+      aria-labelledby="responses-heading"
+      className="mt-12 scroll-mt-6"
+    >
+      <h2
+        id="responses-heading"
+        className="border-b-[3px] border-rule pb-1.5 font-head text-head-sm uppercase"
+      >
+        Responses
+      </h2>
 
-      {/* Comment form */}
       {isAuthenticated ? (
-        <form onSubmit={handleSubmitComment} className="mb-6">
+        <form onSubmit={handleSubmitComment} className="mt-5">
           <TextArea
-            placeholder="Add a comment..."
+            label="Write a response"
+            placeholder="What did this story make you think of?"
             value={newComment}
             onChange={(e) => setNewComment(e.target.value)}
+            className="font-serif text-summary"
             fullWidth
           />
-          <div className="flex justify-end">
-            <Button type="submit" disabled={isLoading} isLoading={isLoading}>
-              Post Comment
+          <div className="-mt-2 flex justify-end">
+            <Button
+              type="submit"
+              disabled={isLoading || !newComment.trim()}
+              isLoading={isLoading}
+            >
+              Post response
             </Button>
           </div>
         </form>
       ) : (
-        <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-700">
-          <p className="text-gray-600 dark:text-gray-400">
-            Please{" "}
-            <a
-              href="/login"
-              className="text-blue-600 dark:text-blue-400 hover:underline"
-            >
-              log in
-            </a>{" "}
-            to comment.
-          </p>
-        </div>
+        <p className="mt-5 border border-rule-soft bg-sheet px-4 py-3 text-ink-2">
+          <Link
+            to="/login"
+            state={{ from: location }}
+            className="font-semibold text-press-fg underline"
+          >
+            Log in
+          </Link>{" "}
+          or{" "}
+          <Link
+            to="/register"
+            state={{ from: location }}
+            className="font-semibold text-press-fg underline"
+          >
+            create an account
+          </Link>{" "}
+          to write a response.
+        </p>
       )}
 
-      {/* Comments list */}
-      <div className="space-y-4">
-        {comments.length > 0 ? (
-          comments.map((comment) => (
-            <div
-              key={comment.id}
-              className="p-4 bg-white dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-700"
-            >
-              <div className="flex items-start">
+      {comments.length > 0 ? (
+        <ol className="mt-6 divide-y divide-rule-soft">
+          {comments.map((comment) => (
+            <li key={comment.id} className="py-5">
+              <p className="whitespace-pre-line font-serif text-summary text-ink">
+                {comment.text}
+              </p>
+              <div className="mt-3 flex items-center gap-2 font-sans text-meta text-ink-3">
                 <Avatar
                   src={comment.author.profilePicture}
                   fallback={comment.author.username}
-                  size="sm"
-                  className="mr-3"
+                  size="xs"
                 />
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="font-medium text-gray-900 dark:text-white mr-2">
-                        {comment.author.username}
-                      </span>
-                      <span className="text-xs text-gray-500 dark:text-gray-400">
-                        {formatDistanceToNow(new Date(comment.createdAt), {
-                          addSuffix: true,
-                        })}
-                      </span>
-                    </div>
-                    {user && comment.author.id === user.id && (
-                      <button
-                        onClick={() => handleDeleteComment(comment.id)}
-                        className="text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    )}
-                  </div>
-                  <p className="mt-1 text-gray-700 dark:text-gray-300">
-                    {comment.text}
-                  </p>
-                </div>
+                <span className="font-semibold text-ink">
+                  {comment.author.username}
+                </span>
+                <span aria-hidden="true">·</span>
+                <time dateTime={comment.createdAt}>
+                  {formatDistanceToNow(new Date(comment.createdAt), {
+                    addSuffix: true,
+                  })}
+                </time>
+                {user && comment.author.id === user.id && (
+                  <button
+                    onClick={() => handleDeleteComment(comment.id)}
+                    className="ml-auto inline-flex min-h-[40px] items-center gap-1.5 px-2 text-ink-3 hover:text-danger"
+                    aria-label="Delete your response"
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                    <span className="font-label text-folio">Delete</span>
+                  </button>
+                )}
               </div>
-            </div>
-          ))
-        ) : (
-          <p className="text-gray-500 dark:text-gray-400 italic">
-            No comments yet. Be the first to comment!
-          </p>
-        )}
-      </div>
-    </div>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-6 font-serif text-lede italic text-ink-3">
+          No responses yet. Yours could be the first.
+        </p>
+      )}
+    </section>
   );
 };
 

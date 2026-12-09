@@ -1,6 +1,7 @@
-import React, { useMemo } from 'react';
-import ReactQuill from 'react-quill';
-import 'react-quill/dist/quill.snow.css';
+import React, { useMemo } from "react";
+import ReactQuill from "react-quill";
+import { AlertCircle } from "lucide-react";
+import "react-quill/dist/quill.snow.css";
 
 interface RichTextEditorProps {
   value: string;
@@ -9,41 +10,51 @@ interface RichTextEditorProps {
   placeholder?: string;
 }
 
+// Quill's own chrome is restyled from the theme tokens in index.css
+// (.rich-editor), so it follows light and dark like every other field.
 const RichTextEditor: React.FC<RichTextEditorProps> = ({
   value,
   onChange,
   error,
-  placeholder = 'Write something amazing...',
+  placeholder = "Start writing your story",
 }) => {
-  const modules = useMemo(() => ({
-    toolbar: [
-      [{ header: [1, 2, 3, 4, 5, 6, false] }],
-      ['bold', 'italic', 'underline', 'strike'],
-      [{ list: 'ordered' }, { list: 'bullet' }],
-      [{ indent: '-1' }, { indent: '+1' }],
-      [{ align: [] }],
-      ['link', 'image'],
-      ['clean'],
-    ],
-  }), []);
+  const modules = useMemo(
+    () => ({
+      toolbar: [
+        [{ header: [1, 2, 3, 4, 5, 6, false] }],
+        ["bold", "italic", "underline", "strike"],
+        [{ list: "ordered" }, { list: "bullet" }],
+        [{ indent: "-1" }, { indent: "+1" }],
+        [{ align: [] }],
+        ["link", "image"],
+        ["clean"],
+      ],
+    }),
+    [],
+  );
 
   const formats = [
-    'header',
-    'bold', 'italic', 'underline', 'strike',
-    'list', 'bullet',
-    'indent',
-    'align',
-    'link', 'image',
+    "header",
+    "bold",
+    "italic",
+    "underline",
+    "strike",
+    "list",
+    "bullet",
+    "indent",
+    "align",
+    "link",
+    "image",
   ];
 
   return (
     <div className="mb-6">
-      <div 
-        className={`
-          bg-white dark:bg-gray-800 rounded-lg border-2 shadow-sm
-          ${error ? 'border-red-500' : 'border-gray-200 dark:border-gray-700'}
-          overflow-hidden transition-all duration-200 hover:border-gray-300 dark:hover:border-gray-600
-        `}
+      <div
+        className={`rich-editor border bg-sheet focus-within:ring-2 ${
+          error
+            ? "border-danger focus-within:ring-danger/30"
+            : "border-ink-3 focus-within:border-press-fg focus-within:ring-press-fg/40"
+        }`}
       >
         <ReactQuill
           theme="snow"
@@ -52,53 +63,21 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
           modules={modules}
           formats={formats}
           placeholder={placeholder}
-          className="h-64 text-gray-900 dark:text-gray-100" // Base height which will expand
         />
       </div>
       {error && (
-        <div className="mt-2 flex items-center space-x-1">
-          <span className="text-red-500 text-sm">⚠</span>
-          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
-        </div>
+        <p
+          role="alert"
+          className="mt-1.5 flex items-start gap-1.5 text-sm text-danger"
+        >
+          <AlertCircle
+            size={15}
+            className="mt-0.5 flex-shrink-0"
+            aria-hidden="true"
+          />
+          {error}
+        </p>
       )}
-      <style jsx>{`
-        .ql-toolbar {
-          border-color: inherit !important;
-          border-top-left-radius: 0.375rem;
-          border-top-right-radius: 0.375rem;
-          background-color: #f8fafc;
-        }
-        
-        .ql-container {
-          border-color: inherit !important;
-          border-bottom-left-radius: 0.375rem;
-          border-bottom-right-radius: 0.375rem;
-          font-family: inherit;
-          min-height: 160px;
-        }
-
-        /* Dark mode overrides */
-        :global(.dark) .ql-toolbar {
-          background-color: #1e293b;
-          border-color: #475569 !important;
-        }
-
-        :global(.dark) .ql-container {
-          border-color: #475569 !important;
-        }
-
-        :global(.dark) .ql-toolbar .ql-stroke {
-          stroke: #cbd5e1;
-        }
-
-        :global(.dark) .ql-toolbar .ql-fill {
-          fill: #cbd5e1;
-        }
-
-        :global(.dark) .ql-editor.ql-blank::before {
-          color: #64748b;
-        }
-      `}</style>
     </div>
   );
 };

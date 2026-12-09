@@ -6,10 +6,8 @@ import { User, Post, UserResponse } from "../../types";
 import { useAuth } from "../../contexts/AuthContext";
 import UserProfile from "../../components/user/UserProfile";
 import PostCard from "../../components/post/PostCard";
-import Card, { CardBody } from "../../components/ui/Card";
-// import { Tabs, Hash } from "lucide-react";
-import Button from "../../components/ui/Button";
-import { ArrowLeft } from "lucide-react";
+import LoadingSpinner from "../../components/ui/LoadingSpinner";
+import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 // import toast from "react-hot-toast";
 
 const ProfilePage: React.FC = () => {
@@ -18,8 +16,27 @@ const ProfilePage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [userData, setUserData] = useState<User | null>(null);
+  useDocumentTitle(
+    userData ? (userId ? userData.username : "Your page") : null,
+  );
   const [posts, setPosts] = useState<Post[]>([]);
   const [activeTab, setActiveTab] = useState<"posts" | "about">("posts");
+
+  // Two tabs: either arrow key moves to the other one, as tablists promise.
+  const onTabKey = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const next =
+      event.key === "Home"
+        ? "posts"
+        : event.key === "End"
+          ? "about"
+          : activeTab === "posts"
+            ? "about"
+            : "posts";
+    setActiveTab(next);
+    document.getElementById(`tab-${next}`)?.focus();
+  };
 
   useEffect(() => {
     fetchUserData();
@@ -63,7 +80,7 @@ const ProfilePage: React.FC = () => {
       }
     } catch (error) {
       console.error("Failed to fetch user data:", error);
-      setError("Failed to load user profile. Please try again later.");
+      setError("Couldn’t load this page. Refresh to try again.");
     } finally {
       setIsLoading(false);
     }
@@ -75,14 +92,14 @@ const ProfilePage: React.FC = () => {
 
   const handlePostUpdate = (updatedPost: Post) => {
     setPosts(
-      posts.map((post) => (post.id === updatedPost.id ? updatedPost : post))
+      posts.map((post) => (post.id === updatedPost.id ? updatedPost : post)),
     );
   };
 
   if (isLoading) {
     return (
       <div className="flex justify-center items-center min-h-[calc(100vh-64px)]">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        <LoadingSpinner size="xl" text="Loading…" />
       </div>
     );
   }
@@ -90,14 +107,11 @@ const ProfilePage: React.FC = () => {
   if (error || !userData) {
     return (
       <div className="max-w-4xl mx-auto py-8">
-        <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-4 rounded-md">
-          {error || "User not found"}
+        <div role="alert" className="bg-danger-tint p-4 text-ink">
+          {error || "We couldn’t find that writer"}
           <div className="mt-4">
-            <Link
-              to="/"
-              className="text-blue-600 dark:text-blue-400 hover:underline"
-            >
-              Back to Home
+            <Link to="/" className="text-press-fg hover:underline">
+              Back to the front page
             </Link>
           </div>
         </div>
@@ -108,36 +122,46 @@ const ProfilePage: React.FC = () => {
   const isOwnProfile = currentUser && currentUser.id === userData.id;
 
   return (
-    <div className="max-w-4xl mx-auto py-6">
-      {/* User profile header */}
-      <Link
-        to="/"
-        className="inline-flex items-center text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 mb-6"
-      >
-        <ArrowLeft size={16} className="mr-1" />
-        Back to Feed
-      </Link>
+    <div className="mx-auto max-w-4xl pb-8">
       <UserProfile userData={userData} onUpdateUser={handleUserUpdate} />
 
       {/* Profile tabs */}
-      <div className="mt-8 border-b border-gray-200 dark:border-gray-700">
-        <div className="flex space-x-8">
+      <div className="mt-10 border-b-[3px] border-rule">
+        <div
+          role="tablist"
+          aria-label="Profile sections"
+          className="flex gap-6"
+        >
           <button
+            type="button"
+            role="tab"
+            id="tab-posts"
+            aria-selected={activeTab === "posts"}
+            aria-controls="tabpanel-profile"
+            tabIndex={activeTab === "posts" ? 0 : -1}
             onClick={() => setActiveTab("posts")}
-            className={`py-4 font-medium text-sm border-b-2 ${
+            onKeyDown={onTabKey}
+            className={`-mb-[3px] min-h-[44px] border-b-[3px] font-label text-label ${
               activeTab === "posts"
-                ? "border-blue-500 text-blue-600 dark:border-blue-400 dark:text-blue-400"
-                : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+                ? "border-press text-ink"
+                : "border-transparent text-ink-3 hover:text-ink"
             }`}
           >
-            Posts
+            Stories
           </button>
           <button
+            type="button"
+            role="tab"
+            id="tab-about"
+            aria-selected={activeTab === "about"}
+            aria-controls="tabpanel-profile"
+            tabIndex={activeTab === "about" ? 0 : -1}
             onClick={() => setActiveTab("about")}
-            className={`py-4 font-medium text-sm border-b-2 ${
+            onKeyDown={onTabKey}
+            className={`-mb-[3px] min-h-[44px] border-b-[3px] font-label text-label ${
               activeTab === "about"
-                ? "border-blue-500 text-blue-600 dark:border-blue-400 dark:text-blue-400"
-                : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+                ? "border-press text-ink"
+                : "border-transparent text-ink-3 hover:text-ink"
             }`}
           >
             About
@@ -145,88 +169,96 @@ const ProfilePage: React.FC = () => {
         </div>
       </div>
 
-      <div className="mt-6">
+      <div
+        id="tabpanel-profile"
+        role="tabpanel"
+        aria-labelledby={activeTab === "posts" ? "tab-posts" : "tab-about"}
+        className="mt-6"
+      >
         {activeTab === "posts" && (
           <div>
-            {isOwnProfile && (
-              <div className="mb-6">
-                <Link to="/create-post">
-                  <Button>Create New Post</Button>
-                </Link>
-              </div>
-            )}
-
             {posts.length === 0 ? (
-              <Card>
-                <CardBody className="text-center py-12">
-                  <p className="text-gray-500 dark:text-gray-400 mb-4">
-                    {isOwnProfile
-                      ? "You haven't created any posts yet."
-                      : `${userData.username} hasn't created any posts yet.`}
-                  </p>
-                  {isOwnProfile && (
-                    <Link to="/create-post">
-                      <Button>Write Your First Post</Button>
+              <div className="border-y border-rule-soft py-12 text-center">
+                <h2 className="font-head text-head-sm">
+                  {isOwnProfile
+                    ? "You haven’t published a story yet"
+                    : `${userData.username} hasn’t published a story yet`}
+                </h2>
+                {isOwnProfile && (
+                  <>
+                    <p className="mx-auto mt-2 max-w-md font-serif text-summary text-ink-2">
+                      It will show here, and on the front page, as soon as you
+                      publish it.
+                    </p>
+                    {/* A link styled as a button: nesting a button in a link is invalid */}
+                    <Link
+                      to="/create-post"
+                      className="inline-flex min-h-[44px] items-center gap-2 bg-press px-5 font-label text-label text-press-on hover:bg-press/90 mt-6"
+                    >
+                      Write your first story
                     </Link>
-                  )}
-                </CardBody>
-              </Card>
-            ) : (
-              <div className="space-y-6">
-                {posts.map((post) => (
-                  <PostCard
-                    key={post.id}
-                    post={post}
-                    onPostUpdate={handlePostUpdate}
-                  />
-                ))}
+                  </>
+                )}
               </div>
+            ) : (
+              <>
+                {isOwnProfile && (
+                  <div className="mb-6">
+                    <Link
+                      to="/create-post"
+                      className="inline-flex min-h-[44px] items-center gap-2 bg-press px-5 font-label text-label text-press-on hover:bg-press/90"
+                    >
+                      Write a story
+                    </Link>
+                  </div>
+                )}
+                <div className="divide-y divide-rule-soft">
+                  {posts.map((post) => (
+                    <PostCard
+                      key={post.id}
+                      post={post}
+                      onPostUpdate={handlePostUpdate}
+                    />
+                  ))}
+                </div>
+              </>
             )}
           </div>
         )}
 
         {activeTab === "about" && (
-          <Card>
-            <CardBody>
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
-                About
-              </h3>
-
-              <div className="space-y-4">
-                <div>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    Bio
-                  </p>
-                  <p className="text-gray-700 dark:text-gray-300">
-                    {userData.bio || (
-                      <span className="text-gray-500 italic">
-                        {isOwnProfile
-                          ? "You have not added a bio yet."
-                          : `${userData.username} has not added a bio yet.`}
-                      </span>
-                    )}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    Member since
-                  </p>
-                  <p className="text-gray-700 dark:text-gray-300">
-                    {new Date(userData.createdAt).toLocaleDateString()}
-                  </p>
-                </div>
+          <div className="max-w-3xl">
+            <dl className="divide-y divide-rule-soft border-y border-rule-soft">
+              <div className="grid gap-1 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6">
+                <dt className="font-label text-label text-ink-3">Bio</dt>
+                <dd className="font-serif text-summary text-ink-2">
+                  {userData.bio ||
+                    (isOwnProfile
+                      ? "You haven’t written a bio yet."
+                      : `${userData.username} hasn’t written a bio yet.`)}
+                </dd>
               </div>
-
-              {isOwnProfile && (
-                <div className="mt-6">
-                  <Link to="/profile/edit">
-                    <Button variant="outline">Edit Profile</Button>
-                  </Link>
-                </div>
-              )}
-            </CardBody>
-          </Card>
+              <div className="grid gap-1 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6">
+                <dt className="font-label text-label text-ink-3">
+                  Member since
+                </dt>
+                <dd className="text-ui text-ink-2">
+                  {new Date(userData.createdAt).toLocaleDateString(undefined, {
+                    month: "long",
+                    year: "numeric",
+                  })}
+                </dd>
+              </div>
+            </dl>
+            {isOwnProfile && (
+              <Link
+                to="/profile/edit"
+                className="inline-flex min-h-[44px] items-center gap-2 border-2 border-ink px-5 font-label text-label text-ink hover:bg-ink hover:text-paper mt-6"
+              >
+                Edit your page
+              </Link>
+            )}
+          </div>
         )}
       </div>
     </div>

@@ -1,25 +1,24 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import Button from '../components/ui/Button';
-import { Home } from 'lucide-react';
+import React from "react";
+import { Link } from "react-router-dom";
+import { Home } from "lucide-react";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 const NotFoundPage: React.FC = () => {
+  useDocumentTitle("Page not found");
   return (
-    <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4">
-      <div className="text-center max-w-md">
-        <h1 className="text-9xl font-bold text-blue-600 dark:text-blue-400">404</h1>
-        <h2 className="text-3xl font-semibold text-gray-900 dark:text-white mt-6 mb-3">
-          Page Not Found
-        </h2>
-        <p className="text-gray-600 dark:text-gray-400 mb-6">
-          The page you are looking for doesn't exist or has been moved.
-        </p>
-        <Link to="/">
-          <Button icon={<Home size={18} />}>
-            Return Home
-          </Button>
-        </Link>
-      </div>
+    <div className="mx-auto max-w-[42rem] py-16 text-center sm:py-24">
+      <h1 className="font-head text-head-lg">This page isn’t in the paper</h1>
+      <p className="mt-4 font-serif text-lede text-ink-2">
+        The link may be mistyped, or the page was taken down. The front page has
+        the latest stories.
+      </p>
+      <Link
+        to="/"
+        className="mt-8 inline-flex min-h-[44px] items-center gap-2 bg-press px-5 font-label text-meta text-press-on hover:bg-press/90"
+      >
+        <Home size={16} aria-hidden="true" />
+        Back to the front page
+      </Link>
     </div>
   );
 };

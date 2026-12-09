@@ -14,8 +14,10 @@ const {
   getUserPosts,
   sharePost,
   deletePost,
+  getTopTags,
 } = require("../controllers/post.controller");
-const { protect } = require("../middleware/jwt");
+const { protect, identify } = require("../middleware/jwt");
+const { CATEGORIES } = require("../constants/categories");
 const cloudinary = require("cloudinary");
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const multer = require("multer");
@@ -23,7 +25,11 @@ const validator = require("../middleware/validation");
 const postValidation = require("../validation/post.validation");
 
 // Public routes
-postRoutes.get("/getPost", getPost);
+postRoutes.get("/getPost", identify, getPost);
+postRoutes.get("/categories", (req, res) => {
+  res.status(200).json({ status: "success", categories: CATEGORIES });
+});
+postRoutes.get("/tags", getTopTags);
 postRoutes.get("/post/:id", viewPost);
 postRoutes.get("/search", searchPosts);
 

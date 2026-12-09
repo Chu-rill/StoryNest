@@ -1,46 +1,42 @@
-import React from 'react';
+import React from "react";
 
 interface LoadingSpinnerProps {
-  size?: 'sm' | 'md' | 'lg' | 'xl';
-  color?: 'blue' | 'white' | 'gray' | 'purple' | 'green';
+  size?: "sm" | "md" | "lg" | "xl";
+  /** Legacy colour names map onto the paper's palette. */
+  color?: "blue" | "white" | "gray" | "purple" | "green" | "current";
   className?: string;
   text?: string;
 }
 
 const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
-  size = 'md',
-  color = 'blue',
-  className = '',
+  size = "md",
+  color = "blue",
+  className = "",
   text,
 }) => {
   const sizeClasses = {
-    sm: 'h-4 w-4',
-    md: 'h-6 w-6',
-    lg: 'h-8 w-8',
-    xl: 'h-12 w-12',
+    sm: "h-4 w-4",
+    md: "h-6 w-6",
+    lg: "h-8 w-8",
+    xl: "h-12 w-12",
   };
 
   const colorClasses = {
-    blue: 'text-blue-600 dark:text-blue-400',
-    white: 'text-white',
-    gray: 'text-gray-600 dark:text-gray-400',
-    purple: 'text-purple-600 dark:text-purple-400',
-    green: 'text-green-600 dark:text-green-400',
+    blue: "text-press-fg",
+    green: "text-press-fg",
+    purple: "text-press-fg",
+    white: "text-press-on",
+    gray: "text-ink-3",
+    current: "text-current",
   };
 
-  const textSizeClasses = {
-    sm: 'text-sm',
-    md: 'text-base',
-    lg: 'text-lg',
-    xl: 'text-xl',
-  };
-
-  const SpinnerSVG = () => (
+  const spinner = (
     <svg
-      className={`animate-spin ${sizeClasses[size]} ${colorClasses[color]} ${className}`}
+      className={`motion-safe:animate-spin ${sizeClasses[size]} ${colorClasses[color]} ${className}`}
       xmlns="http://www.w3.org/2000/svg"
       fill="none"
       viewBox="0 0 24 24"
+      aria-hidden="true"
     >
       <circle
         className="opacity-25"
@@ -48,46 +44,40 @@ const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
         cy="12"
         r="10"
         stroke="currentColor"
-        strokeWidth="4"
+        strokeWidth="3"
       />
       <path
-        className="opacity-75"
+        className="opacity-90"
         fill="currentColor"
-        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+        d="M12 2a10 10 0 0 1 10 10h-3a7 7 0 0 0-7-7V2z"
       />
     </svg>
   );
 
-  if (text) {
-    return (
-      <div className="flex items-center justify-center space-x-2">
-        <SpinnerSVG />
-        <span className={`${colorClasses[color]} ${textSizeClasses[size]} font-medium`}>
-          {text}
-        </span>
-      </div>
-    );
-  }
+  if (!text) return spinner;
 
-  return <SpinnerSVG />;
+  return (
+    <div role="status" className="flex flex-col items-center gap-3">
+      {spinner}
+      <p className="font-label text-label text-ink-3">{text}</p>
+    </div>
+  );
 };
 
-// Preset loading components for common use cases
-export const PageLoader: React.FC<{ text?: string }> = ({ text = "Loading..." }) => (
-  <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-4">
-    <LoadingSpinner size="xl" color="blue" />
-    <p className="text-gray-600 dark:text-gray-400 text-lg">{text}</p>
+export const PageLoader: React.FC<{ text?: string }> = ({
+  text = "Loading…",
+}) => (
+  <div className="flex min-h-[40vh] items-center justify-center">
+    <LoadingSpinner size="xl" text={text} />
   </div>
 );
 
-export const InlineLoader: React.FC<{ text?: string }> = ({ text = "Loading..." }) => (
-  <div className="flex items-center justify-center py-4">
-    <LoadingSpinner size="md" color="blue" text={text} />
-  </div>
+export const InlineLoader: React.FC<{ text?: string }> = ({ text }) => (
+  <LoadingSpinner size="md" text={text} />
 );
 
 export const ButtonLoader: React.FC = () => (
-  <LoadingSpinner size="sm" color="white" />
+  <LoadingSpinner size="sm" color="current" />
 );
 
 export default LoadingSpinner;

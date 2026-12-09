@@ -2,8 +2,10 @@ import React, { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import toast from "react-hot-toast";
+import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 
 const OAuthCallbackPage: React.FC = () => {
+  useDocumentTitle("Signing you in");
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { setUser, setToken } = useAuth();
@@ -15,9 +17,7 @@ const OAuthCallbackPage: React.FC = () => {
       const error = searchParams.get("error");
 
       if (error) {
-        toast.error(
-          `Authentication failed: ${error.replace(/_/g, " ")}`
-        );
+        toast.error("Google sign-in didn’t finish. Try again.");
         navigate("/login", { replace: true });
         return;
       }
@@ -34,15 +34,23 @@ const OAuthCallbackPage: React.FC = () => {
           setToken(token);
           setUser(user);
 
-          toast.success("Logged in successfully with Google!");
-          navigate("/", { replace: true });
+          toast.success("Welcome to StoryNest");
+          const returnTo = sessionStorage.getItem("returnTo");
+          sessionStorage.removeItem("returnTo");
+          // Only same-app paths, never an outside URL.
+          navigate(
+            returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//")
+              ? returnTo
+              : "/",
+            { replace: true },
+          );
         } catch (error) {
           console.error("Error parsing OAuth response:", error);
-          toast.error("Authentication failed. Please try again.");
+          toast.error("Google sign-in didn’t finish. Try again.");
           navigate("/login", { replace: true });
         }
       } else {
-        toast.error("Invalid authentication response");
+        toast.error("Google sign-in didn’t finish. Try again.");
         navigate("/login", { replace: true });
       }
     };
@@ -53,10 +61,8 @@ const OAuthCallbackPage: React.FC = () => {
   return (
     <div className="min-h-screen flex items-center justify-center">
       <div className="text-center">
-        <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900 dark:border-white"></div>
-        <p className="mt-4 text-gray-600 dark:text-gray-400">
-          Completing authentication...
-        </p>
+        <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-rule"></div>
+        <p className="mt-4 text-ink-2">Completing authentication...</p>
       </div>
     </div>
   );

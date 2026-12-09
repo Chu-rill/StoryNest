@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "theme(\"fontfamily.news\")",
+        "createdAt": "2026-12-08T19:37:50.866Z",
+        "reason": "agent: theme('fontFamily.news') resolves to Archivo Variable, documented in DESIGN.md typography"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "theme(\"fontfamily.sans\")",
+        "createdAt": "2026-12-08T19:37:51.138Z",
+        "reason": "agent: theme('fontFamily.sans') resolves to Archivo Variable, documented in DESIGN.md typography"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "source serif fallback",
+        "createdAt": "2026-12-08T20:13:15.004Z"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "archivo fallback",
+        "createdAt": "2026-12-08T20:13:15.153Z"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "archivo condensed fallback",
+        "createdAt": "2026-12-08T20:13:15.315Z"
+      }
+    ]
+  }
+}

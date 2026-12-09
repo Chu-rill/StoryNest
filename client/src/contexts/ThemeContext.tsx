@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { ThemeMode } from '../types';
+import React, { createContext, useContext, useState, useEffect } from "react";
+import { ThemeMode } from "../types";
 
 interface ThemeContextType {
   theme: ThemeMode;
@@ -11,7 +11,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export const useTheme = () => {
   const context = useContext(ThemeContext);
   if (!context) {
-    throw new Error('useTheme must be used within a ThemeProvider');
+    throw new Error("useTheme must be used within a ThemeProvider");
   }
   return context;
 };
@@ -20,21 +20,52 @@ interface ThemeProviderProps {
   children: React.ReactNode;
 }
 
+const STORAGE_KEY = "theme";
+const darkQuery = () => window.matchMedia("(prefers-color-scheme: dark)");
+const systemTheme = (): ThemeMode => (darkQuery().matches ? "dark" : "light");
+
+const readSavedTheme = (): ThemeMode | null => {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  return saved === "light" || saved === "dark" ? saved : null;
+};
+
+// The inline script in index.html applies the same rules before first paint,
+// so there is no flash of the wrong theme; this effect keeps it in sync after.
+const applyTheme = (theme: ThemeMode) => {
+  const root = document.documentElement;
+  root.classList.remove("light", "dark");
+  root.classList.add(theme);
+  root.style.colorScheme = theme;
+};
+
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
-  const [theme, setTheme] = useState<ThemeMode>(() => {
-    const savedTheme = localStorage.getItem('theme') as ThemeMode;
-    return savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  });
+  // null means "follow the operating system"
+  const [saved, setSaved] = useState<ThemeMode | null>(readSavedTheme);
+  const [system, setSystem] = useState<ThemeMode>(systemTheme);
+  const theme = saved ?? system;
 
   useEffect(() => {
-    const root = window.document.documentElement;
-    root.classList.remove('light', 'dark');
-    root.classList.add(theme);
-    localStorage.setItem('theme', theme);
+    const query = darkQuery();
+    const onChange = () => setSystem(query.matches ? "dark" : "light");
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    applyTheme(theme);
   }, [theme]);
 
+  // Choosing the theme the OS already uses clears the override, so the app
+  // goes back to following the system (e.g. automatic dark mode at night).
   const toggleTheme = () => {
-    setTheme((prevTheme) => (prevTheme === 'light' ? 'dark' : 'light'));
+    const next: ThemeMode = theme === "light" ? "dark" : "light";
+    if (next === system) {
+      localStorage.removeItem(STORAGE_KEY);
+      setSaved(null);
+    } else {
+      localStorage.setItem(STORAGE_KEY, next);
+      setSaved(next);
+    }
   };
 
   return (

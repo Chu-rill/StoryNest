@@ -1,11 +1,13 @@
 import React, { useState } from "react";
-import { Users, ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import UserCard from "./UserCard";
 
 interface FollowingPageProps {
   following: any[];
   currentUser: any;
   onBack: () => void;
+  ownerName: string;
+  isOwnProfile: boolean;
   onFollowToggle: (userId: string) => Promise<void>;
 }
 
@@ -13,16 +15,18 @@ const FollowingPage: React.FC<FollowingPageProps> = ({
   following,
   currentUser,
   onBack,
+  ownerName,
+  isOwnProfile,
   onFollowToggle,
 }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>(
-    {}
+    {},
   );
   const filteredFollowing = following.filter(
     (user) =>
       user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (user.bio && user.bio.toLowerCase().includes(searchTerm.toLowerCase()))
+      (user.bio && user.bio.toLowerCase().includes(searchTerm.toLowerCase())),
   );
 
   const handleFollowToggle = async (userId: string) => {
@@ -35,71 +39,73 @@ const FollowingPage: React.FC<FollowingPageProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
-      <div className="max-w-2xl mx-auto p-6">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center space-x-3">
-            <button
-              onClick={onBack}
-              className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors"
-            >
-              <ArrowLeft size={20} className="text-gray-900 dark:text-white" />
-            </button>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-                Following
-              </h1>
-              <p className="text-gray-600 dark:text-gray-400">
-                {following.length} following
-              </p>
-            </div>
-          </div>
-          <Users className="text-gray-400 dark:text-gray-500" size={24} />
+    <div className="mx-auto max-w-3xl pb-8">
+      <div>
+        <div className="border-b border-rule pb-1">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex min-h-[44px] items-center gap-1.5 font-label text-folio text-ink-2 hover:text-ink"
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            {isOwnProfile ? "Your page" : `${ownerName}’s page`}
+          </button>
         </div>
+        <h1 className="mt-6 font-head text-head-lg">Following</h1>
+        <p className="mt-2 text-meta text-ink-2 tabular-nums">
+          {isOwnProfile
+            ? `You follow ${following.length} ${following.length === 1 ? "person" : "people"}`
+            : `${ownerName} follows ${following.length} ${following.length === 1 ? "person" : "people"}`}
+        </p>
 
         {/* Search */}
-        <div className="relative mb-6">
+        <div className="relative mt-6">
           <Search
-            className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500"
-            size={20}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3"
+            size={18}
+            aria-hidden="true"
           />
           <input
             type="text"
-            placeholder="Search following..."
+            placeholder="Search by name or bio"
+            aria-label="Search following"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="field pl-10"
           />
         </div>
 
         {/* Following List */}
-        <div className="space-y-3">
+        <div className="mt-4">
           {filteredFollowing.length > 0 ? (
-            filteredFollowing.map((user) => (
-              <UserCard
-                key={user.id}
-                user={user}
-                isFollowing={true}
-                onFollowToggle={handleFollowToggle}
-                isLoading={loadingStates[user.id]}
-                currentUserId={currentUser.id}
-              />
-            ))
+            <ul className="divide-y divide-rule-soft border-t border-rule-soft">
+              {filteredFollowing.map((user) => (
+                <UserCard
+                  key={user.id}
+                  user={user}
+                  isFollowing={true}
+                  onFollowToggle={handleFollowToggle}
+                  isLoading={loadingStates[user.id]}
+                  currentUserId={currentUser.id}
+                />
+              ))}
+            </ul>
           ) : (
-            <div className="text-center py-12">
-              <Users
-                className="mx-auto text-gray-300 dark:text-gray-600 mb-4"
-                size={48}
-              />
-              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-                {searchTerm ? "No users found" : "Not following anyone yet"}
-              </h3>
-              <p className="text-gray-600 dark:text-gray-400">
+            <div className="border-t border-rule-soft py-12 text-center">
+              <h2 className="mb-2 font-head text-head-sm text-ink">
                 {searchTerm
-                  ? "Try adjusting your search terms"
-                  : "Start following people to see them here"}
-              </p>
+                  ? `Nobody matches “${searchTerm}”`
+                  : isOwnProfile
+                    ? "You’re not following anyone yet"
+                    : `${ownerName} isn’t following anyone yet`}
+              </h2>
+              {(searchTerm || isOwnProfile) && (
+                <p className="mx-auto max-w-md font-serif text-summary text-ink-2">
+                  {searchTerm
+                    ? "Check the spelling, or search by part of a name."
+                    : "Follow writers from the People page to keep up with what they publish."}
+                </p>
+              )}
             </div>
           )}
         </div>

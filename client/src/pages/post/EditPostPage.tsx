@@ -4,6 +4,7 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useAuth } from "../../contexts/AuthContext";
+import { useCategories } from "../../hooks/useCategories";
 import { updatePost, getPostById } from "../../services/postService";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
@@ -16,17 +17,7 @@ import Card, {
   CardFooter,
 } from "../../components/ui/Card";
 import toast from "react-hot-toast";
-
-const CATEGORIES = [
-  "Technology",
-  "Travel",
-  "Food",
-  "Health",
-  "Business",
-  "Art",
-  "Science",
-  "Other",
-];
+import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 
 const postSchema = z.object({
   title: z
@@ -37,9 +28,9 @@ const postSchema = z.object({
     .string()
     .min(10, "Summary must be at least 10 characters")
     .max(200, "Summary must be at most 200 characters"),
-  content: z.string().min(50, "Content must be at least 50 characters"),
+  content: z.string().min(50, "Your story needs at least 50 characters"),
   image: z.string().optional(),
-  category: z.string().min(1, "Please select a category"),
+  category: z.string().min(1, "Choose a category"),
   tags: z.string().refine(
     (val) => {
       // Allow empty tags
@@ -48,20 +39,26 @@ const postSchema = z.object({
       const tags = val.split(",").map((tag) => tag.trim());
       return tags.every(
         (tag) =>
-          tag.length > 0 && tag.length <= 20 && /^[a-zA-Z0-9_-]+$/.test(tag)
+          tag.length > 0 && tag.length <= 20 && /^[a-zA-Z0-9_-]+$/.test(tag),
       );
     },
     {
       message:
         "Tags must be separated by commas and only contain letters, numbers, underscores, or hyphens",
-    }
+    },
   ),
 });
 
 type PostFormData = z.infer<typeof postSchema>;
 
 const EditPostPage: React.FC = () => {
+  useDocumentTitle("Edit your story");
   const { user } = useAuth();
+  const {
+    categories,
+    isLoading: categoriesLoading,
+    error: categoriesError,
+  } = useCategories();
   const navigate = useNavigate();
   const { postId } = useParams<{ postId: string }>();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -107,7 +104,7 @@ const EditPostPage: React.FC = () => {
           post.post.author &&
           getAuthorId(post.post.author) === getUserId(user);
         if (!isAuthor) {
-          toast.error("You can only edit your own posts");
+          toast.error("You can only edit your own stories");
           navigate("/");
           return;
         }
@@ -130,7 +127,7 @@ const EditPostPage: React.FC = () => {
         setIsLoading(false);
       } catch (error) {
         console.error("Failed to fetch post:", error);
-        toast.error("Failed to load post data");
+        toast.error("Couldn’t load this story for editing");
         setPostNotFound(true);
         setIsLoading(false);
       }
@@ -159,12 +156,12 @@ const EditPostPage: React.FC = () => {
 
       const response = await updatePost(postId, postData);
       const updatedPost = response.post;
-      toast.success("Post updated successfully!");
+      toast.success("Changes saved");
       //   console.log(response);
       navigate(`/post/${updatedPost.id}`);
     } catch (error) {
       console.error("Failed to update post:", error);
-      toast.error("Failed to update post. Please try again.");
+      toast.error("Couldn’t save your changes. They’re still here; try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -175,14 +172,14 @@ const EditPostPage: React.FC = () => {
     return (
       <div className="max-w-3xl mx-auto py-6">
         <div className="animate-pulse">
-          <div className="h-8 bg-gray-300 dark:bg-gray-700 rounded mb-6"></div>
+          <div className="h-8 bg-rule-soft mb-6"></div>
           <Card>
             <CardBody>
               <div className="space-y-6">
-                <div className="h-12 bg-gray-300 dark:bg-gray-700 rounded"></div>
-                <div className="h-24 bg-gray-300 dark:bg-gray-700 rounded"></div>
-                <div className="h-12 bg-gray-300 dark:bg-gray-700 rounded"></div>
-                <div className="h-64 bg-gray-300 dark:bg-gray-700 rounded"></div>
+                <div className="h-12 bg-rule-soft"></div>
+                <div className="h-24 bg-rule-soft"></div>
+                <div className="h-12 bg-rule-soft"></div>
+                <div className="h-64 bg-rule-soft"></div>
               </div>
             </CardBody>
           </Card>
@@ -197,10 +194,10 @@ const EditPostPage: React.FC = () => {
       <div className="max-w-3xl mx-auto py-6">
         <Card>
           <CardBody className="text-center py-12">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+            <h2 className="text-ink mb-4 font-head text-head-md">
               Post Not Found
             </h2>
-            <p className="text-gray-600 dark:text-gray-400 mb-6">
+            <p className="text-ink-2 mb-6">
               The post you're trying to edit doesn't exist or you don't have
               permission to edit it.
             </p>
@@ -212,10 +209,9 @@ const EditPostPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-3xl mx-auto py-6">
-      <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-6">
-        Edit Post
-      </h1>
+    <div className="mx-auto max-w-4xl pb-8">
+      <hr className="border-rule" />
+      <h1 className="mb-8 mt-6 font-head text-head-lg">Edit your story</h1>
 
       <Card>
         <CardBody>
@@ -223,47 +219,54 @@ const EditPostPage: React.FC = () => {
             <Input
               label="Title"
               type="text"
-              placeholder="Enter your post title"
+              placeholder="What’s your story called?"
               {...register("title")}
+              className="font-head text-head-sm"
               error={errors.title?.message}
               fullWidth
             />
 
             <TextArea
               label="Summary"
-              placeholder="Write a brief summary of your post"
+              placeholder="One or two sentences that make someone want to read on"
               {...register("summary")}
+              className="font-serif text-summary"
               error={errors.summary?.message}
               fullWidth
             />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <label className="mb-1.5 block font-label text-label text-ink-2">
                   Category
                 </label>
-                <select
-                  {...register("category")}
-                  className={`
-                    w-full px-4 py-2 bg-white dark:bg-gray-800 border 
-                    ${
-                      errors.category
-                        ? "border-red-500"
-                        : "border-gray-300 dark:border-gray-700"
-                    } 
-                    rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
-                    text-gray-900 dark:text-gray-100
-                  `}
-                >
-                  <option value="">Select a category</option>
-                  {CATEGORIES.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
+                {categoriesLoading || categoriesError ? (
+                  <select
+                    disabled
+                    aria-label="Category"
+                    className="field text-ink-3"
+                  >
+                    <option>
+                      {categoriesError
+                        ? "Couldn't load categories. Refresh to try again."
+                        : "Loading categories…"}
                     </option>
-                  ))}
-                </select>
+                  </select>
+                ) : (
+                  <select
+                    {...register("category")}
+                    className={`field ${errors.category ? "border-danger" : ""}`}
+                  >
+                    <option value="">Choose a section</option>
+                    {categories.map((category) => (
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 {errors.category && (
-                  <p className="mt-1 text-sm text-red-600 dark:text-red-500">
+                  <p className="mt-1 text-sm text-danger">
                     {errors.category.message}
                   </p>
                 )}
@@ -280,7 +283,7 @@ const EditPostPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label className="mb-1.5 block font-label text-label text-ink-2">
                 Cover Image
               </label>
               <Controller
@@ -297,7 +300,7 @@ const EditPostPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label className="mb-1.5 block font-label text-label text-ink-2">
                 Content
               </label>
               <Controller
@@ -326,7 +329,7 @@ const EditPostPage: React.FC = () => {
                 isLoading={isSubmitting}
                 disabled={isSubmitting}
               >
-                Update Post
+                Save changes
               </Button>
             </div>
           </form>

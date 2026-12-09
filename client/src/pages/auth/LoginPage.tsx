@@ -1,33 +1,40 @@
 import React, { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useAuth } from "../../contexts/AuthContext";
 import Input from "../../components/ui/Input";
 import Button from "../../components/ui/Button";
-import Card, {
-  CardBody,
-  CardHeader,
-  CardFooter,
-} from "../../components/ui/Card";
+import Card, { CardBody } from "../../components/ui/Card";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import toast from "react-hot-toast";
-import { GoogleOAuthProvider } from "@react-oauth/google";
+import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 
 const loginSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  email: z.string().email("Enter an email address, like name@example.com"),
+  password: z.string().min(1, "Enter your password"),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
 const LoginPage: React.FC = () => {
+  useDocumentTitle("Log in");
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const returnPath = (location.state as { from?: { pathname?: string } } | null)
+    ?.from?.pathname;
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  // The server sends failed Google sign-ins back here as ?error=…
+  const [searchParams] = useSearchParams();
+  const googleFailed = searchParams.has("error");
 
   const {
     register,
@@ -41,93 +48,94 @@ const LoginPage: React.FC = () => {
     setIsLoading(true);
     try {
       await login(data.email, data.password);
-      toast.success("Logged in successfully!");
+      toast.success("Welcome back");
 
       // Redirect to the page the user was trying to access or to the home page
       const from = (location.state as any)?.from?.pathname || "/";
       navigate(from, { replace: true });
     } catch (error) {
-      toast.error("Invalid email or password");
+      toast.error("That email and password don’t match an account");
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleGoogleLogin = () => {
+    // The OAuth round trip leaves the app, so router state can't carry the
+    // destination; park it for OAuthCallbackPage to pick up.
+    const from = (location.state as { from?: { pathname?: string } } | null)
+      ?.from?.pathname;
+    if (from) sessionStorage.setItem("returnTo", from);
+    else sessionStorage.removeItem("returnTo");
     const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:5001";
     window.location.href = `${apiUrl}/auth/google`;
   };
 
   return (
-    <div className="min-h-[calc(100vh-64px)] flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <h2 className="text-center text-3xl font-extrabold text-gray-900 dark:text-white">
-          Log in to your account
-        </h2>
-        <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-400">
-          Or{" "}
-          <Link
-            to="/register"
-            className="font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300"
-          >
-            create a new account
-          </Link>
-        </p>
-      </div>
+    <div className="mx-auto max-w-md pb-12">
+      <hr className="border-rule" />
+      <h1 className="mt-6 font-head text-head-lg">Welcome back</h1>
+      <p className="mt-3 font-serif text-lede text-ink-2">
+        {returnPath === "/create-post"
+          ? "Log in to write your story."
+          : returnPath
+            ? "Log in to carry on, and we’ll take you straight back."
+            : "Pick up where you left off."}{" "}
+        New here?{" "}
+        <Link
+          to="/register"
+          state={location.state}
+          className="font-sans font-semibold text-press-fg underline"
+        >
+          Create an account
+        </Link>
+      </p>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+      {googleFailed && (
+        <p
+          role="alert"
+          className="mt-6 border border-danger bg-danger-tint px-4 py-3 text-meta text-ink"
+        >
+          Google sign-in didn’t finish, so you’re not logged in. Try again, or
+          log in with your email and password.
+        </p>
+      )}
+
+      <div className="mt-8">
         <Card>
           <CardBody>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               <Input
-                label="Email Address"
+                label="Email"
                 type="email"
                 {...register("email")}
                 fullWidth
                 error={errors.email?.message}
-                icon={
-                  <Mail
-                    size={18}
-                    className="text-gray-500 dark:text-gray-400"
-                  />
-                }
+                icon={<Mail size={18} className="text-ink-3" />}
                 placeholder="you@example.com"
               />
 
-              <div className=" relative">
+              <div className="relative">
                 <Input
                   label="Password"
                   type={showPassword ? "text" : "password"}
                   {...register("password")}
                   fullWidth
                   error={errors.password?.message}
-                  icon={
-                    <Lock
-                      size={18}
-                      className="text-gray-500 dark:text-gray-400"
-                    />
-                  }
-                  placeholder="••••••••"
+                  icon={<Lock size={18} className="text-ink-3" />}
+                  placeholder="Your password"
                 />
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setShowPassword(!showPassword);
-                  }}
-                  className="focus:outline-none absolute top-[60%] left-[90%]"
-                  tabIndex={-1}
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  className="absolute right-0 top-[26px] inline-flex h-[46px] w-11 items-center justify-center text-ink-3 hover:text-ink"
                 >
                   {showPassword ? (
-                    <EyeOff
-                      size={18}
-                      className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-                    />
+                    <EyeOff size={18} aria-hidden="true" />
                   ) : (
-                    <Eye
-                      size={18}
-                      className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-                    />
+                    <Eye size={18} aria-hidden="true" />
                   )}
                 </button>
               </div>
@@ -138,11 +146,11 @@ const LoginPage: React.FC = () => {
                     id="remember-me"
                     name="remember-me"
                     type="checkbox"
-                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    className="h-4 w-4 text-press-fg focus:ring-press-fg/40 border-rule-soft"
                   />
                   <label
                     htmlFor="remember-me"
-                    className="ml-2 block text-sm text-gray-900 dark:text-gray-300"
+                    className="ml-2 block text-sm text-ink"
                   >
                     Remember me
                   </label>
@@ -151,7 +159,7 @@ const LoginPage: React.FC = () => {
                 <div className="text-sm">
                   <Link
                     to="/forgot-password"
-                    className="font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300"
+                    className="font-medium text-press-fg hover:text-press-fg"
                   >
                     Forgot your password?
                   </Link>
@@ -165,11 +173,11 @@ const LoginPage: React.FC = () => {
               <div className="mt-6">
                 <div className="relative">
                   <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-gray-300 dark:border-gray-600"></div>
+                    <div className="w-full border-t border-rule-soft"></div>
                   </div>
                   <div className="relative flex justify-center text-sm">
-                    <span className="px-2 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400">
-                      Or continue with
+                    <span className="bg-sheet px-3 font-label text-folio text-ink-3">
+                      or
                     </span>
                   </div>
                 </div>
@@ -178,9 +186,13 @@ const LoginPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleGoogleLogin}
-                    className="w-full flex items-center justify-center gap-3 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm bg-white dark:bg-gray-800 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
+                    className="flex min-h-[44px] w-full items-center justify-center gap-3 border-2 border-ink bg-transparent px-4 text-ui font-semibold text-ink hover:bg-paper"
                   >
-                    <svg className="w-5 h-5" viewBox="0 0 24 24">
+                    <svg
+                      className="h-5 w-5"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
                       <path
                         fill="#4285F4"
                         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -199,7 +211,7 @@ const LoginPage: React.FC = () => {
                       />
                       <path fill="none" d="M1 1h22v22H1z" />
                     </svg>
-                    Sign in with Google
+                    Log in with Google
                   </button>
                 </div>
               </div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
+import { promptLogin } from "../../components/auth/promptLogin";
 import {
   getPostById,
   likePost,
@@ -13,16 +14,30 @@ import Avatar from "../../components/ui/Avatar";
 import Button from "../../components/ui/Button";
 import CommentSection from "../../components/post/CommentSection";
 import MarkdownRenderer from "../../components/post/MarkdownRenderer";
+import DOMPurify from "dompurify";
 import { PageLoader } from "../../components/ui/LoadingSpinner";
 import { formatDistanceToNow, isValid, parseISO } from "date-fns";
 import { Heart, Share2, Edit, Trash2, ArrowLeft } from "lucide-react";
 import toast from "react-hot-toast";
+import { shareStory, SHARE_DONE_MESSAGE } from "../../utils/shareStory";
 import Modal from "../../components/ui/Modal";
+import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 
 const PostDetailPage: React.FC = () => {
   const { postId } = useParams<{ postId: string }>();
   const [post, setPost] = useState<Post | null>(null);
+  useDocumentTitle(post?.title);
+  const location = useLocation();
+  const { hash } = location;
+
   const [isLoading, setIsLoading] = useState(true);
+
+  // The story arrives after the browser has looked for #responses, so jump
+  // to the anchor once the article (not the skeleton) is on the page.
+  useEffect(() => {
+    if (!post || isLoading || !hash) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [post, isLoading, hash]);
   const [error, setError] = useState<string | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
@@ -51,7 +66,7 @@ const PostDetailPage: React.FC = () => {
       setPost(processedPost);
     } catch (error) {
       console.error("Failed to fetch post:", error);
-      setError("Failed to load post. Please try again later.");
+      setError("Couldn’t load this story");
     } finally {
       setIsLoading(false);
     }
@@ -95,127 +110,73 @@ const PostDetailPage: React.FC = () => {
     return !!found;
   }, [user?.id, post?.shares, isAuthenticated]);
 
+  const [popHeart, setPopHeart] = useState(false);
   const handleLike = async () => {
     if (!post || !isAuthenticated || !user) {
-      toast.error("Please log in to like posts");
+      promptLogin("like stories", location);
       return;
     }
 
     try {
-      let updatedPost;
-
       if (isLiked) {
-        updatedPost = await unlikePost(post.id);
-        toast.success("Post unliked");
+        await unlikePost(post.id);
       } else {
-        updatedPost = await likePost(post.id);
-        toast.success("Post liked");
+        await likePost(post.id);
+        setPopHeart(true);
       }
 
-      // If API returns updated post data, use it
-      if (updatedPost && updatedPost.id) {
-        const processedPost = {
-          ...updatedPost,
-          likes: updatedPost.likes || [],
-          tags: updatedPost.tags || [],
-          shares: updatedPost.shares || post.shares || [],
-          shareCount: updatedPost.shareCount || post.shareCount || 0,
-        };
-        setPost(processedPost);
-      } else {
-        // Fallback: manually update the likes array
-        const newLikes = isLiked
-          ? post.likes.filter((like: any) => {
-              if (typeof like === "string") return like !== user.id;
-              if (typeof like === "object" && like !== null) {
-                return (
-                  like.id !== user.id &&
-                  like._id !== user.id &&
-                  like.userId !== user.id
-                );
-              }
-              return true;
-            })
-          : [...post.likes, { id: user.id, userId: user.id }];
+      // Update the local likes array to match the server change
+      const newLikes = isLiked
+        ? post.likes.filter((like: any) => {
+            if (typeof like === "string") return like !== user.id;
+            if (typeof like === "object" && like !== null) {
+              return (
+                like.id !== user.id &&
+                like._id !== user.id &&
+                like.userId !== user.id
+              );
+            }
+            return true;
+          })
+        : [...post.likes, { id: user.id, userId: user.id }];
 
-        const updatedPostData = {
-          ...post,
-          likes: newLikes,
-        };
-
-        setPost(updatedPostData);
-      }
+      setPost({ ...post, likes: newLikes });
     } catch (error) {
       console.error("Failed to update like status:", error);
-      toast.error("Failed to update like status");
+      toast.error("Couldn’t save that like. Try again.");
     }
   };
 
   const handleShare = async () => {
     if (!post) return;
-
     setIsSharing(true);
-
     try {
-      // First, record the share in the backend
-      if (isAuthenticated && user) {
+      const outcome = await shareStory({
+        title: post.title || "A story on StoryNest",
+        summary: post.summary,
+        // the story itself, without any #responses anchor in the address
+        url: window.location.origin + "/post/" + post.id,
+      });
+      if (outcome === "cancelled") return;
+      toast.success(SHARE_DONE_MESSAGE[outcome]);
+
+      // Only now that it has happened, count it (once per reader).
+      if (isAuthenticated && user && !hasShared) {
         try {
-          const updatedPost = await sharePost(post.id);
-
-          // Update post state with new share data
-          if (updatedPost && updatedPost.post.id) {
-            const processedPost = {
-              ...updatedPost.post,
-              likes: updatedPost.post.likes || post.likes || [],
-              tags: updatedPost.post.tags || post.tags || [],
-              shares: updatedPost.post.shares || [],
-              shareCount: updatedPost.post.shareCount || 0,
-            };
-            setPost(processedPost);
-          } else {
-            // Fallback: manually update share count
-            const newShares = hasShared
-              ? post.shares
-              : [
-                  ...(post.shares || []),
-                  {
-                    id: user.id,
-                    userId: user.id,
-                    sharedAt: new Date().toISOString(),
-                  },
-                ];
-
-            setPost({
-              ...post,
-              shares: newShares,
-              shareCount: (post.shareCount || 0) + (hasShared ? 0 : 1),
-            });
-          }
+          const updated = await sharePost(post.id);
+          setPost({
+            ...post,
+            shares: updated?.post?.shares || post.shares || [],
+            shareCount: updated?.post?.shareCount ?? (post.shareCount || 0) + 1,
+          });
         } catch (apiError) {
+          // The story was shared; only the tally missed it.
           console.error("Failed to record share:", apiError);
-          // Continue with share functionality even if API fails
         }
       }
-
-      // Then handle the actual sharing
-      if (navigator.share) {
-        await navigator.share({
-          title: post.title || "Shared post",
-          text: post.summary || "",
-          url: window.location.href,
-        });
-        toast.success("Post shared successfully!");
-      } else {
-        // Fallback for browsers that don't support navigator.share
-        await navigator.clipboard.writeText(window.location.href);
-        toast.success("Link copied to clipboard!");
-      }
-    } catch (error: unknown) {
-      // Handle share cancellation or other errors
-      if (error instanceof Error && error.name !== "AbortError") {
-        console.error("Error sharing:", error);
-        toast.error("Failed to share post");
-      }
+    } catch (error) {
+      console.error("Error sharing:", error);
+      toast.error("Couldn’t share that story. Try again.");
     } finally {
       setIsSharing(false);
     }
@@ -227,7 +188,7 @@ const PostDetailPage: React.FC = () => {
 
   const confirmDelete = async () => {
     if (!post) {
-      toast.error("Post not found");
+      toast.error("That story isn’t here any more");
       return;
     }
 
@@ -236,10 +197,10 @@ const PostDetailPage: React.FC = () => {
       await deletePost(post.id);
 
       setIsDeleteModalOpen(false);
-      toast.success("Post deleted successfully");
+      toast.success("Story deleted");
       navigate("/");
     } catch (error) {
-      toast.error("Failed to delete post");
+      toast.error("Couldn’t delete the story. Try again.");
     }
   };
 
@@ -296,14 +257,6 @@ const PostDetailPage: React.FC = () => {
     return Array.isArray(post.likes) ? post.likes.length : 0;
   };
 
-  // Helper function to get shares count safely
-  const getSharesCount = (): number => {
-    // Use shareCount if available, otherwise fall back to shares array length
-    if (post?.shareCount !== undefined) return post.shareCount;
-    if (!post?.shares) return 0;
-    return Array.isArray(post.shares) ? post.shares.length : 0;
-  };
-
   const getAuthorId = (author: any) => author?.id || author?._id;
   const getUserId = (user: any) => user?.id || user?._id;
 
@@ -311,209 +264,225 @@ const PostDetailPage: React.FC = () => {
     post && user && post.author && getAuthorId(post.author) === getUserId(user);
 
   if (isLoading) {
-    return <PageLoader text="Loading post..." />;
+    return <PageLoader text="Loading the story…" />;
   }
 
   if (error || !post) {
     return (
-      <div className="max-w-4xl mx-auto py-8">
-        <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-4 rounded-md">
-          {error || "Post not found"}
-          <div className="mt-4">
-            <Link
-              to="/"
-              className="text-blue-600 dark:text-blue-400 hover:underline"
-            >
-              Back to Home
-            </Link>
-          </div>
-        </div>
+      <div className="mx-auto max-w-[42rem] py-16 text-center">
+        <h1 className="font-head text-head-md">
+          {error || "This story isn’t here any more"}
+        </h1>
+        <p className="mt-3 font-serif text-lede text-ink-2">
+          {error
+            ? "Check your connection, then refresh the page to try again."
+            : "It may have been taken down by its writer, or the link is mistyped."}
+        </p>
+        <Link
+          to="/"
+          className="mt-7 inline-flex min-h-[44px] items-center gap-2 bg-press px-5 font-label text-meta text-press-on hover:bg-press/90"
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back to the front page
+        </Link>
       </div>
     );
   }
 
-  // Format the creation date
   const formattedDate = formatDate(post.createdAt);
   const likesCount = getLikesCount();
-  const sharesCount = getSharesCount();
 
   return (
-    <div className="max-w-4xl mx-auto py-6">
-      {/* Back to home link */}
-      <Link
-        to="/"
-        className="inline-flex items-center text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 mb-6"
+    <div className="mx-auto max-w-[46rem] pb-6">
+      <nav
+        aria-label="Breadcrumb"
+        className="flex items-center justify-between gap-4 border-b border-rule pb-2 font-label text-folio text-ink-2"
       >
-        <ArrowLeft size={16} className="mr-1" />
-        Back to Feed
-      </Link>
+        <Link
+          to="/"
+          className="inline-flex min-h-[32px] items-center gap-1 hover:text-press-fg"
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
+          Front page
+        </Link>
+        {post.category && <span>{post.category}</span>}
+      </nav>
 
-      <article className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden mb-8">
-        {/* Hero image */}
-        {post.image && (
-          <div className="w-full h-64 sm:h-80 md:h-96 bg-gray-200 dark:bg-gray-700">
-            <img
-              src={post.image}
-              alt={post.title}
-              className="w-full h-full object-cover"
-            />
-          </div>
-        )}
-
-        <div className="p-6">
-          {/* Title */}
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+      <article className="pt-8">
+        <header>
+          {post.category && <span className="flag">{post.category}</span>}
+          <h1 className="mt-3 font-head text-head-lg [text-wrap:balance]">
             {post.title}
           </h1>
+          {post.summary && (
+            <p className="mt-4 font-serif text-dek text-ink-2">
+              {post.summary}
+            </p>
+          )}
 
-          {/* Meta info */}
-          <div className="flex items-center mb-6">
+          <div className="mt-6 flex items-center gap-3 border-y border-rule py-3">
             {post.author && (
               <>
-                <Link to={`/user/${post.author._id}`}>
+                <Link
+                  to={`/user/${post.author._id}`}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                >
                   <Avatar
                     src={post.author.profilePicture}
                     fallback={post.author.username}
                     size="md"
-                    className="mr-3"
                   />
                 </Link>
-                <div>
-                  <Link
-                    to={`/user/${post.author._id}`}
-                    className="font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400"
-                  >
-                    {post.author.username}
-                  </Link>
-                  <div className="text-sm text-gray-500 dark:text-gray-400">
-                    {formattedDate || "Recently posted"}
-                    {isPostEdited() && (
-                      <span className="ml-2 text-xs">(edited)</span>
-                    )}
-                  </div>
+                <div className="min-w-0 flex-1 font-sans text-ui">
+                  <p>
+                    <span className="text-ink-3">By </span>
+                    <Link
+                      to={`/user/${post.author._id}`}
+                      className="font-semibold text-ink hover:text-press-fg hover:underline"
+                    >
+                      {post.author.username}
+                    </Link>
+                  </p>
+                  <p className="text-meta text-ink-3">
+                    <time dateTime={post.createdAt}>
+                      {formattedDate || "Recently"}
+                    </time>
+                    {isPostEdited() && <span> · edited</span>}
+                  </p>
                 </div>
               </>
             )}
           </div>
+        </header>
 
-          {/* Tags */}
-          {post.tags && post.tags.length > 0 && (
-            <div className="flex flex-wrap gap-2 mb-6">
-              {post.tags.map((tag, index) => (
+        {post.image && (
+          <figure className="mt-8">
+            <img
+              src={post.image}
+              alt=""
+              className="aspect-[16/9] w-full bg-sheet object-cover"
+            />
+          </figure>
+        )}
+
+        <div className="mt-8">
+          {post.format === "markdown" ? (
+            <MarkdownRenderer content={post.content} />
+          ) : (
+            <div
+              className="prose max-w-none"
+              // Stories saved before the server cleaned HTML are still raw, so
+              // clean again here before anything reaches the page.
+              dangerouslySetInnerHTML={{
+                __html: DOMPurify.sanitize(post.content, {
+                  FORBID_TAGS: ["style", "form", "input"],
+                }),
+              }}
+            />
+          )}
+        </div>
+
+        {post.tags && post.tags.length > 0 && (
+          <ul aria-label="Tags" className="mt-8 flex flex-wrap gap-x-4 gap-y-1">
+            {post.tags.map((tag) => (
+              <li key={tag}>
                 <Link
-                  key={index}
-                  to={`/tag/${tag}`}
-                  className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800 transition-colors"
+                  to={`/tag/${encodeURIComponent(tag)}`}
+                  className="inline-flex min-h-[36px] items-center font-sans text-ui font-semibold text-press-fg hover:underline"
                 >
                   #{tag}
                 </Link>
-              ))}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <footer className="mt-8 flex flex-wrap items-center justify-between gap-4 border-y-[3px] border-rule py-3">
+          <div className="flex items-center gap-2 font-sans text-ui text-ink-2">
+            <button
+              onClick={handleLike}
+              aria-pressed={isLiked}
+              className={`-ml-2 inline-flex min-h-[44px] items-center gap-2 px-2 hover:text-ink ${isLiked ? "text-press-fg" : ""}`}
+            >
+              <Heart
+                size={20}
+                aria-hidden="true"
+                fill={isLiked ? "currentColor" : "none"}
+                strokeWidth={isLiked ? 2.25 : 1.75}
+                className={popHeart && isLiked ? "like-pop" : undefined}
+                onAnimationEnd={() => setPopHeart(false)}
+              />
+              <span className="min-w-[2.3em] text-left tabular-nums">
+                {likesCount > 0
+                  ? `${likesCount} ${likesCount === 1 ? "like" : "likes"}`
+                  : "Like"}
+              </span>
+            </button>
+            <button
+              onClick={handleShare}
+              disabled={isSharing}
+              className={`inline-flex min-h-[44px] items-center gap-2 px-2 hover:text-ink disabled:opacity-60 ${hasShared ? "text-press-fg" : ""}`}
+            >
+              <Share2
+                size={20}
+                aria-hidden="true"
+                strokeWidth={hasShared ? 2.25 : 1.75}
+              />
+              <span className="tabular-nums">
+                {isSharing ? "Sharing…" : "Share"}
+              </span>
+            </button>
+          </div>
+
+          {isAuthor && (
+            <div className="flex items-center gap-2">
+              <Link
+                to={`/edit-post/${post.id}`}
+                className="inline-flex min-h-[40px] items-center gap-2 border-2 border-ink px-3 font-label text-label text-ink hover:bg-ink hover:text-paper"
+              >
+                <Edit size={16} aria-hidden="true" />
+                Edit
+              </Link>
             </div>
           )}
+        </footer>
 
-          {/* Content */}
-          <div className="mb-8">
-            {post.format === 'markdown' ? (
-              <MarkdownRenderer content={post.content} />
-            ) : (
-              <div
-                className="prose dark:prose-invert max-w-none"
-                dangerouslySetInnerHTML={{ __html: post.content }}
-              />
-            )}
+        {isAuthor && (
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border border-rule-soft px-4 py-3">
+            <p className="text-ui text-ink-3">
+              Deleting removes the story and its responses for good.
+            </p>
+            <Button
+              variant="danger"
+              size="sm"
+              icon={<Trash2 size={16} />}
+              onClick={handleDelete}
+            >
+              Delete story
+            </Button>
           </div>
-
-          {/* Action buttons */}
-          <div className="flex items-center justify-between pt-6 border-t border-gray-200 dark:border-gray-700">
-            <div className="flex items-center space-x-4">
-              <button
-                onClick={handleLike}
-                disabled={!isAuthenticated}
-                className={`flex items-center space-x-1 p-2 rounded-md transition-colors ${
-                  isLiked
-                    ? "text-red-500 dark:text-red-400"
-                    : "text-gray-500 dark:text-gray-400 hover:text-red-500 dark:hover:text-red-400"
-                } ${
-                  !isAuthenticated
-                    ? "opacity-50 cursor-not-allowed"
-                    : "cursor-pointer"
-                }`}
-              >
-                <Heart size={20} fill={isLiked ? "currentColor" : "none"} />
-                <span>
-                  {likesCount} {likesCount === 1 ? "like" : "likes"}
-                </span>
-              </button>
-
-              <button
-                onClick={handleShare}
-                disabled={isSharing}
-                className={`flex items-center space-x-1 p-2 rounded-md transition-colors ${
-                  hasShared
-                    ? "text-blue-500 dark:text-blue-400"
-                    : "text-gray-500 dark:text-gray-400 hover:text-blue-500 dark:hover:text-blue-400"
-                } ${
-                  isSharing ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
-                }`}
-              >
-                <Share2 size={20} fill={hasShared ? "currentColor" : "none"} />
-                <span>
-                  {isSharing
-                    ? "Sharing..."
-                    : `${sharesCount} ${
-                        sharesCount === 1 ? "share" : "shares"
-                      }`}
-                </span>
-              </button>
-            </div>
-
-            {isAuthor && (
-              <div className="flex items-center space-x-2">
-                <Link to={`/edit-post/${post.id}`}>
-                  <Button variant="outline" size="sm" icon={<Edit size={16} />}>
-                    Edit
-                  </Button>
-                </Link>
-
-                <Button
-                  variant="danger"
-                  size="sm"
-                  icon={<Trash2 size={16} />}
-                  onClick={handleDelete}
-                >
-                  Delete
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
+        )}
       </article>
 
-      {/* Comments section */}
       <CommentSection postId={post.id} />
 
-      {/* Delete confirmation modal */}
       <Modal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
-        title="Delete Post"
+        title="Delete this story?"
       >
-        <div>
-          <p className="text-gray-700 dark:text-gray-300 mb-6">
-            Are you sure you want to delete this post? This action cannot be
-            undone.
-          </p>
-          <div className="flex justify-end space-x-3">
-            <Button
-              variant="outline"
-              onClick={() => setIsDeleteModalOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button variant="danger" onClick={confirmDelete}>
-              Delete
-            </Button>
-          </div>
+        <p className="mb-6 font-serif text-lede text-ink-2">
+          “{post.title}” will be gone for good, along with its likes and
+          responses. This can’t be undone.
+        </p>
+        <div className="flex justify-end gap-3">
+          <Button variant="outline" onClick={() => setIsDeleteModalOpen(false)}>
+            Keep it
+          </Button>
+          <Button variant="danger" onClick={confirmDelete}>
+            Delete story
+          </Button>
         </div>
       </Modal>
     </div>
