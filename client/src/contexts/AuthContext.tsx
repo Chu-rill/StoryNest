@@ -17,7 +17,7 @@ interface AuthContextType {
   register: (
     username: string,
     email: string,
-    password: string
+    password: string,
   ) => Promise<void>;
   logout: () => void;
   updateProfile: (userData: Partial<User>) => Promise<void>;
@@ -42,7 +42,7 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(
-    localStorage.getItem("token")
+    localStorage.getItem("token"),
   );
   const [isLoading, setIsLoading] = useState(true);
 
@@ -93,15 +93,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const register = async (
     username: string,
     email: string,
-    password: string
+    password: string,
   ) => {
     setIsLoading(true);
     try {
-      const response: AuthResponse = await registerUser(
-        username,
-        email,
-        password
-      );
+      await registerUser(username, email, password);
+      // Sign-up creates the account but issues no token; log straight in
+      // with the details just given, so a new member never retypes them.
+      const response: AuthResponse = await loginUser(email, password);
       localStorage.setItem("token", response.token);
       setToken(response.token);
       setUser(response.user);

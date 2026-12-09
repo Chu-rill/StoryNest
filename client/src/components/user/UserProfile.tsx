@@ -1,22 +1,15 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { promptLogin } from "../auth/promptLogin";
 import { User } from "../../types";
 import Avatar from "../ui/Avatar";
 import Button from "../ui/Button";
 import { useAuth } from "../../contexts/AuthContext";
 import { followUser, unfollowUser } from "../../services/authService";
-import { formatDistanceToNow } from "date-fns";
 import toast from "react-hot-toast";
-import {
-  UserPlus,
-  UserMinus,
-  MapPin,
-  Calendar,
-  Link as LinkIcon,
-  Users,
-} from "lucide-react";
-import FollowersPage from "./Followers"; // Adjust import path as needed
-import FollowingPage from "./Following"; // Adjust import path as needed
+import { UserPlus, UserMinus, Calendar } from "lucide-react";
+import FollowersPage from "./Followers";
+import FollowingPage from "./Following";
 
 interface UserProfileProps {
   userData: User;
@@ -28,6 +21,7 @@ const UserProfile: React.FC<UserProfileProps> = ({
   onUpdateUser,
 }) => {
   const { user, isAuthenticated } = useAuth();
+  const location = useLocation();
   const [isLoading, setIsLoading] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [currentUserData, setCurrentUserData] = useState(userData);
@@ -66,12 +60,12 @@ const UserProfile: React.FC<UserProfileProps> = ({
     const userIdToToggle = targetUserId || currentUserData.id;
 
     if (!isAuthenticated || !user?.id) {
-      toast.error("Please log in to follow users");
+      promptLogin("follow people", location);
       return;
     }
 
     if (user.id === userIdToToggle) {
-      toast.error("You cannot follow yourself");
+      toast.error("You can’t follow yourself");
       return;
     }
 
@@ -137,17 +131,17 @@ const UserProfile: React.FC<UserProfileProps> = ({
       }
 
       const username = targetUserId
-        ? followers.find((f) => f.id === targetUserId)?.username || "user"
+        ? followers.find((f) => f.id === targetUserId)?.username || "them"
         : currentUserData.username;
 
       toast.success(
         isCurrentlyFollowing
           ? `Unfollowed ${username}`
-          : `Now following ${username}`
+          : `Now following ${username}`,
       );
     } catch (error) {
       console.error("Follow/unfollow error:", error);
-      toast.error("Failed to update follow status");
+      toast.error("Couldn’t update that follow. Try again.");
     } finally {
       setIsLoading(false);
     }
@@ -156,7 +150,7 @@ const UserProfile: React.FC<UserProfileProps> = ({
   const handleImageError = () => {
     console.log(
       "Background image failed to load:",
-      currentUserData.profileBackground
+      currentUserData.profileBackground,
     );
     setImageError(true);
   };
@@ -191,6 +185,8 @@ const UserProfile: React.FC<UserProfileProps> = ({
     return (
       <FollowersPage
         followers={followers}
+        ownerName={currentUserData.username}
+        isOwnProfile={isOwnProfile}
         currentUser={user}
         onBack={handleBack}
         followingList={getCurrentUserFollowing()}
@@ -203,6 +199,8 @@ const UserProfile: React.FC<UserProfileProps> = ({
     return (
       <FollowingPage
         following={following}
+        ownerName={currentUserData.username}
+        isOwnProfile={isOwnProfile}
         currentUser={user}
         onBack={handleBack}
         onFollowToggle={handleFollowToggle}
@@ -210,112 +208,94 @@ const UserProfile: React.FC<UserProfileProps> = ({
     );
   }
 
+  const joined =
+    currentUserData.createdAt &&
+    !isNaN(new Date(currentUserData.createdAt).getTime())
+      ? new Date(currentUserData.createdAt).toLocaleDateString(undefined, {
+          month: "long",
+          year: "numeric",
+        })
+      : null;
+
+  // A contributor's page: their picture, name and note, set like a columnist's header.
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
-      {/* Cover Image */}
-      <div className="relative h-32 md:h-48">
-        {hasValidBackground && !imageError ? (
-          <img
-            src={cleanedBackgroundUrl}
-            alt={`${currentUserData.username}'s cover`}
-            className="w-full h-full object-cover"
-            onError={handleImageError}
-            onLoad={() => console.log("Background image loaded successfully")}
-          />
-        ) : (
-          <div className="w-full h-full bg-gradient-to-r from-blue-500 to-purple-600"></div>
-        )}
-      </div>
+    <header>
+      {hasValidBackground && !imageError && (
+        <img
+          src={cleanedBackgroundUrl}
+          alt=""
+          className="mb-6 aspect-[4/1] w-full bg-sheet object-cover"
+          onError={handleImageError}
+        />
+      )}
 
-      <div className="px-4 py-5 sm:p-6">
-        <div className="sm:flex sm:items-center sm:justify-between">
-          <div className="sm:flex sm:items-center">
-            {/* Avatar - positioned to overlap the cover image */}
-            <div className="-mt-16 md:-mt-20 border-4 border-white dark:border-gray-800 rounded-full">
-              <Avatar
-                src={cleanUrl(currentUserData.profilePicture)}
-                fallback={currentUserData.username}
-                size="xl"
-                className="ring-4 ring-white dark:ring-gray-800"
-              />
-            </div>
+      <hr className="border-rule" />
 
-            <div className="mt-4 sm:mt-0 sm:ml-4 text-center sm:text-left">
-              <h1 className="text-xl font-bold text-gray-900 dark:text-white">
-                {currentUserData.username}
-              </h1>
-              {currentUserData.username &&
-                currentUserData.username !== currentUserData.username && (
-                  <p className="text-gray-600 dark:text-gray-400">
-                    {currentUserData.username}
-                  </p>
-                )}
-              <p className="text-sm text-gray-500 dark:text-gray-400 flex items-center justify-center sm:justify-start mt-1">
-                <Calendar size={14} className="mr-1" />
-                Joined{" "}
-                {currentUserData.createdAt &&
-                !isNaN(new Date(currentUserData.createdAt).getTime())
-                  ? formatDistanceToNow(new Date(currentUserData.createdAt), {
-                      addSuffix: true,
-                    })
-                  : "recently"}
-              </p>
-            </div>
-          </div>
+      <div className="flex flex-col gap-5 pt-6 sm:flex-row sm:items-start">
+        <Avatar
+          src={cleanUrl(currentUserData.profilePicture)}
+          fallback={currentUserData.username}
+          size="xl"
+        />
 
-          <div className="mt-5 sm:mt-0 flex justify-center">
-            {isOwnProfile ? (
-              <Link to="/profile/edit">
-                <Button variant="outline">Edit Profile</Button>
-              </Link>
-            ) : (
-              <Button
-                onClick={() => handleFollowToggle()}
-                variant={isFollowing ? "outline" : "primary"}
-                disabled={isLoading}
-                icon={
-                  isFollowing ? <UserMinus size={16} /> : <UserPlus size={16} />
-                }
-              >
-                {isLoading ? "..." : isFollowing ? "Unfollow" : "Follow"}
-              </Button>
+        <div className="min-w-0 flex-1">
+          <h1 className="font-head text-head-lg">{currentUserData.username}</h1>
+          {currentUserData.bio && (
+            <p className="mt-2 max-w-2xl whitespace-pre-wrap font-serif text-lede text-ink-2">
+              {currentUserData.bio}
+            </p>
+          )}
+          <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-sans text-ui text-ink-3">
+            <button
+              onClick={() => setCurrentView("followers")}
+              className="min-h-[36px] hover:text-press-fg hover:underline"
+            >
+              <span className="font-semibold text-ink tabular-nums">
+                {followers.length?.toLocaleString() || 0}
+              </span>{" "}
+              {followers.length === 1 ? "follower" : "followers"}
+            </button>
+            <button
+              onClick={() => setCurrentView("following")}
+              className="min-h-[36px] hover:text-press-fg hover:underline"
+            >
+              <span className="font-semibold text-ink tabular-nums">
+                {following.length?.toLocaleString() || 0}
+              </span>{" "}
+              following
+            </button>
+            {joined && (
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar size={14} aria-hidden="true" />
+                Writing here since {joined}
+              </span>
             )}
-          </div>
+          </p>
         </div>
 
-        {currentUserData.bio && (
-          <div className="mt-5 text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
-            {currentUserData.bio}
-          </div>
-        )}
-
-        {/* Stats - Now Clickable */}
-        <div className="mt-6 grid grid-cols-2 gap-4 border-t border-gray-200 dark:border-gray-700 pt-5">
-          <button
-            onClick={() => setCurrentView("followers")}
-            className="text-center hover:bg-gray-50 dark:hover:bg-gray-700 p-3 rounded-lg transition-colors group"
-          >
-            <span className="block text-2xl font-bold text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400">
-              {followers.length?.toLocaleString() || 0}
-            </span>
-            <span className="block text-sm text-gray-500 dark:text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400">
-              Followers
-            </span>
-          </button>
-          <button
-            onClick={() => setCurrentView("following")}
-            className="text-center hover:bg-gray-50 dark:hover:bg-gray-700 p-3 rounded-lg transition-colors group"
-          >
-            <span className="block text-2xl font-bold text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400">
-              {following.length?.toLocaleString() || 0}
-            </span>
-            <span className="block text-sm text-gray-500 dark:text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400">
-              Following
-            </span>
-          </button>
+        <div className="flex-shrink-0">
+          {isOwnProfile ? (
+            <Link
+              to="/profile/edit"
+              className="inline-flex min-h-[44px] items-center border-2 border-ink px-4 font-label text-label text-ink hover:bg-ink hover:text-paper"
+            >
+              Edit your page
+            </Link>
+          ) : (
+            <Button
+              onClick={() => handleFollowToggle()}
+              variant={isFollowing ? "outline" : "primary"}
+              isLoading={isLoading}
+              icon={
+                isFollowing ? <UserMinus size={16} /> : <UserPlus size={16} />
+              }
+            >
+              {isFollowing ? "Unfollow" : "Follow"}
+            </Button>
+          )}
         </div>
       </div>
-    </div>
+    </header>
   );
 };
 

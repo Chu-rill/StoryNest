@@ -1,12 +1,12 @@
-import React, { Fragment, useEffect } from 'react';
-import { X } from 'lucide-react';
+import React, { useEffect, useId, useRef } from "react";
+import { X } from "lucide-react";
 
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   title?: string;
   children: React.ReactNode;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: "sm" | "md" | "lg" | "xl";
 }
 
 const Modal: React.FC<ModalProps> = ({
@@ -14,77 +14,105 @@ const Modal: React.FC<ModalProps> = ({
   onClose,
   title,
   children,
-  size = 'md',
+  size = "md",
 }) => {
-  // Close on escape key
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Held in a ref so a parent's inline onClose doesn't re-run the effect
+  // (which would yank focus back to the panel on every render).
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
-    const handleEsc = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
+    if (!isOpen) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onCloseRef.current();
+        return;
+      }
+      // Keep Tab inside the dialog: the page behind it is inert while open.
+      if (event.key !== "Tab" || !panelRef.current) return;
+      const focusable = Array.from(
+        panelRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusable.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      const inside = panelRef.current.contains(active);
+      if (
+        event.shiftKey &&
+        (active === first || active === panelRef.current || !inside)
+      ) {
+        event.preventDefault();
+        last.focus();
+      } else if (
+        !event.shiftKey &&
+        (active === last || active === panelRef.current || !inside)
+      ) {
+        if (active === panelRef.current) return; // first Tab lands on `first`
+        event.preventDefault();
+        first.focus();
       }
     };
-    
-    if (isOpen) {
-      document.addEventListener('keydown', handleEsc);
-      // Prevent body scroll when modal is open
-      document.body.style.overflow = 'hidden';
-    }
-    
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    panelRef.current?.focus();
     return () => {
-      document.removeEventListener('keydown', handleEsc);
-      document.body.style.overflow = 'unset';
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+      previouslyFocused?.focus?.();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
-  if (!isOpen) {
-    return null;
-  }
+  if (!isOpen) return null;
 
   const sizeClasses = {
-    sm: 'max-w-md',
-    md: 'max-w-lg',
-    lg: 'max-w-2xl',
-    xl: 'max-w-4xl',
+    sm: "max-w-md",
+    md: "max-w-lg",
+    lg: "max-w-2xl",
+    xl: "max-w-4xl",
   };
 
   return (
-    <Fragment>
-      {/* Backdrop */}
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 transition-opacity"
+        className="scrim-in absolute inset-0 bg-ink/60"
         onClick={onClose}
         aria-hidden="true"
       />
-      
-      {/* Modal */}
-      <div className="fixed inset-0 flex items-center justify-center p-4 z-50">
-        <div 
-          className={`
-            w-full ${sizeClasses[size]} bg-white dark:bg-gray-800 rounded-lg shadow-xl 
-            transform transition-all duration-300 ease-in-out
-            animate-in fade-in zoom-in-95
-          `}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Header */}
-          {title && (
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">{title}</h3>
-              <button
-                type="button"
-                onClick={onClose}
-                className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 focus:outline-none"
-              >
-                <X size={20} />
-              </button>
-            </div>
-          )}
-          
-          {/* Content */}
-          <div className="p-6">{children}</div>
-        </div>
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        tabIndex={-1}
+        className={`sheet-in relative w-full ${sizeClasses[size]} max-h-[85vh] overflow-y-auto border-2 border-rule bg-sheet text-ink shadow-[0_24px_60px_-20px_rgba(0,0,0,0.5)] focus:outline-none`}
+      >
+        {title && (
+          <div className="flex items-center justify-between border-b-2 border-rule px-6 py-4">
+            <h2 id={titleId} className="font-head text-head-sm">
+              {title}
+            </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-11 w-11 items-center justify-center text-ink-2 hover:text-ink"
+              aria-label="Close"
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        <div className="p-6">{children}</div>
       </div>
-    </Fragment>
+    </div>
   );
 };
 

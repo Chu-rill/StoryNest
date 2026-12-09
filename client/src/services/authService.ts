@@ -9,7 +9,7 @@ import {
 
 export const loginUser = async (
   email: string,
-  password: string
+  password: string,
 ): Promise<AuthResponse> => {
   try {
     const response = await api.post<AuthResponse>("/auth/login", {
@@ -25,7 +25,7 @@ export const loginUser = async (
 export const registerUser = async (
   username: string,
   email: string,
-  password: string
+  password: string,
 ): Promise<AuthResponse> => {
   try {
     const response = await api.post<AuthResponse>("/auth/signup", {
@@ -68,12 +68,12 @@ export const getAllUsers = async (): Promise<AllUsersResponse> => {
 };
 
 export const updateUserProfile = async (
-  userData: Partial<User>
+  userData: Partial<User>,
 ): Promise<UpdateUserResponse> => {
   try {
     const response = await api.put<UpdateUserResponse>(
       "/auth/update",
-      userData
+      userData,
     );
     return response.data;
   } catch (error) {

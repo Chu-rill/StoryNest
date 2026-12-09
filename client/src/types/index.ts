@@ -48,14 +48,18 @@ export interface Post {
   title: string;
   summary: string;
   content: string;
-  format?: 'rich' | 'markdown';
+  format?: "rich" | "markdown";
   image?: string;
   tags: string[];
   category: string;
   author: UserMod | null;
   likes: any[];
+  /** Feed responses carry a count instead of the full likes array. */
+  likesCount?: number;
   commentsCount: number;
+  /** Viewer-specific; present on feed responses. */
   isLiked?: boolean;
+  hasShared?: boolean;
   createdAt: string;
   updatedAt: string;
   shares: any[];
@@ -93,6 +97,14 @@ export interface SharePostResponse {
   isNewShare: boolean;
   message: string;
 }
+export interface LikeResponse {
+  status: string;
+  statusCode: number;
+  message: string;
+  likesCount: number;
+  isLiked: boolean;
+}
+
 export interface SinglePostResponse {
   status: string;
   message: string;

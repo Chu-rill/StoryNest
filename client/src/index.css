@@ -1,3 +1,459 @@
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/source-serif-4/opsz.css";
+@import "@fontsource-variable/source-serif-4/opsz-italic.css";
+
+/* Metric-matched stand-ins shown until the web fonts arrive, so text keeps
+   its line breaks and height when they swap in. Values were measured in
+   Chrome against the real fonts (sample paragraph width and font ascent and
+   descent). The condensed face is tuned for headlines (wdth 70, 850). */
+@font-face {
+  font-family: "Source Serif Fallback";
+  font-weight: 400;
+  src: local("Georgia");
+  size-adjust: 102.13%;
+  ascent-override: 103.36%;
+  descent-override: 32.64%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Source Serif Fallback";
+  font-weight: 700;
+  src: local("Georgia Bold"), local("Georgia-Bold"), local("Georgia");
+  size-adjust: 102.13%;
+  ascent-override: 103.36%;
+  descent-override: 32.64%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Archivo Fallback";
+  font-weight: 400;
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 98.35%;
+  ascent-override: 88.97%;
+  descent-override: 19.07%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Archivo Fallback";
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Arial");
+  size-adjust: 98.35%;
+  ascent-override: 88.97%;
+  descent-override: 19.07%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Archivo Condensed Fallback";
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Arial");
+  size-adjust: 77.8%;
+  ascent-override: 112.47%;
+  descent-override: 26.78%;
+  line-gap-override: 0%;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * The Community Weekly.
+ * Newsprint, ink, and one spot ink: pressroom green.
+ * Values are RGB channels so Tailwind can apply opacity (see tailwind.config.js).
+ */
+@layer base {
+  :root {
+    --paper: 233 232 227; /* #E9E8E3 newsprint */
+    --sheet: 244 243 238; /* #F4F3EE raised sheet */
+    --ink: 22 22 22; /* #161616 */
+    --ink-2: 58 58 54; /* #3A3A36 */
+    --ink-3: 94 93 87; /* #5E5D57 */
+    --rule: 22 22 22;
+    --rule-soft: 201 199 191; /* #C9C7BF */
+    --press: 31 92 74; /* #1F5C4A pressroom green */
+    --press-fg: 31 92 74;
+    --press-on: 244 243 238;
+    --danger: 164 35 27; /* #A4231B */
+    --danger-tint: 246 228 224;
+
+    --toaster-bg: #f4f3ee;
+    --toaster-color: #161616;
+    color-scheme: light;
+  }
+
+  /* The paper at night */
+  .dark {
+    --paper: 20 20 19; /* #141413 */
+    --sheet: 30 30 28; /* #1E1E1C */
+    --ink: 236 235 230; /* #ECEBE6 */
+    --ink-2: 196 194 186;
+    --ink-3: 154 152 143; /* #9A988F */
+    --rule: 140 138 131;
+    --rule-soft: 51 51 47;
+    /* a lighter field so flags, the selected section and buttons still
+       separate from the black paper (3:1); the band keeps #1F5C4A */
+    --press: 43 118 95; /* #2B765F */
+    --press-fg: 134 201 174; /* #86C9AE green read on black */
+    --press-on: 244 243 238;
+    --danger: 240 138 128;
+    --danger-tint: 58 28 25;
+
+    --toaster-bg: #1e1e1c;
+    --toaster-color: #ecebe6;
+    color-scheme: dark;
+  }
+
+  html {
+    /* a page growing past the fold must not nudge the layout sideways */
+    scrollbar-gutter: stable;
+    background: rgb(var(--paper));
+    color: rgb(var(--ink));
+    font-family: theme("fontFamily.sans");
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background: rgb(var(--paper));
+    caret-color: rgb(var(--press-fg));
+    accent-color: rgb(var(--press));
+  }
+
+  ::selection {
+    background: rgb(var(--press));
+    color: rgb(var(--press-on));
+  }
+
+  /* Small inline links (bylines, counts) keep their typographic size but get
+     a 44px-tall hit area on touch screens. */
+  @media (pointer: coarse) {
+    .hit {
+      position: relative;
+    }
+    .hit::after {
+      content: "";
+      position: absolute;
+      inset: -12px -6px;
+    }
+  }
+
+  /* One focus ring everywhere, in the spot ink; newsprint on the green band. */
+  :focus-visible {
+    outline: 3px solid rgb(var(--press-fg));
+    outline-offset: 2px;
+  }
+  .on-band :focus-visible {
+    outline-color: #f4f3ee;
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+
+  /* Headlines wrap evenly; reading copy avoids a lone last word. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li,
+  blockquote {
+    text-wrap: pretty;
+  }
+
+  /* Light serif on the night paper reads thinner and tighter than ink on
+     newsprint: open the leading and tracking a touch. */
+  .dark .font-serif,
+  .dark .prose {
+    letter-spacing: 0.005em;
+  }
+  .dark .prose {
+    line-height: 1.72;
+  }
+
+  /* Counts and dates line up in rows. */
+  time,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  * {
+    scrollbar-color: rgb(var(--ink-3)) rgb(var(--paper));
+  }
+}
+
+@layer components {
+  /* Bylines: each item opens with its own "·" in a fixed gutter. The row
+     is pulled left by that gutter and the box clips sideways, so an item
+     that starts a line hides its separator. */
+  .byline {
+    overflow-x: clip;
+  }
+  .byline-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 0.25rem;
+    margin-left: -0.9em;
+  }
+  .byline-item {
+    position: relative;
+    padding-left: 0.9em;
+    white-space: nowrap;
+  }
+  .byline-item::before {
+    content: "·" / "";
+    position: absolute;
+    left: 0.3em;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  /* Condensed news grotesk for headlines, flags and interface labels. */
+  .font-head {
+    font-family: theme("fontFamily.news");
+    font-stretch: 70%;
+    font-weight: 850;
+    letter-spacing: -0.01em;
+  }
+  /* The nameplate and the section heads: the tightest, heaviest cut. */
+  .font-nameplate {
+    font-family: theme("fontFamily.news");
+    font-stretch: 62%;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+  .font-section {
+    font-family: theme("fontFamily.news");
+    font-stretch: 75%;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .font-label {
+    font-family: theme("fontFamily.news");
+    font-stretch: 80%;
+    font-weight: 750;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* A reversed section flag, e.g. TRAVEL */
+  .flag {
+    @apply inline-block bg-press px-2 py-1 text-folio leading-none text-press-on;
+    font-family: theme("fontFamily.news");
+    font-stretch: 85%;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Text inputs on the paper */
+  .field {
+    @apply block w-full border border-ink-3 bg-sheet px-3 py-2.5 text-base text-ink placeholder:text-ink-3
+      focus:border-press-fg focus:outline-none focus:ring-2 focus:ring-press-fg/40;
+  }
+}
+
+/* Outside any @layer so Tailwind keeps them: Quill builds this markup at
+   runtime, so its class names never appear in the source Tailwind scans. */
+/* Quill, restyled from the tokens: square, ruled, set in the faces the
+   story will be published in, and correct in both themes. */
+.rich-editor .ql-toolbar.ql-snow {
+  border: 0;
+  border-bottom: 1px solid rgb(var(--rule-soft));
+  background: rgb(var(--paper));
+  font-family: theme("fontFamily.sans");
+  padding: 6px 8px;
+}
+.rich-editor .ql-container.ql-snow {
+  border: 0;
+  font-family: theme("fontFamily.serif");
+  font-size: 1.0625rem;
+}
+.rich-editor .ql-editor {
+  min-height: 18rem;
+  padding: 16px;
+  color: rgb(var(--ink));
+  line-height: 1.65;
+}
+.rich-editor .ql-editor :is(h1, h2, h3, h4, h5, h6) {
+  font-family: theme("fontFamily.news");
+  font-stretch: 75%;
+  font-weight: 800;
+}
+.rich-editor .ql-editor.ql-blank::before {
+  left: 16px;
+  right: 16px;
+  color: rgb(var(--ink-3));
+  font-style: normal;
+}
+.rich-editor .ql-snow .ql-stroke {
+  stroke: rgb(var(--ink-2));
+}
+.rich-editor .ql-snow .ql-fill {
+  fill: rgb(var(--ink-2));
+}
+.rich-editor .ql-snow .ql-picker {
+  color: rgb(var(--ink-2));
+}
+.rich-editor
+  .ql-snow.ql-toolbar
+  :is(button, .ql-picker-label, .ql-picker-item):is(
+    :hover,
+    :focus-visible,
+    .ql-active
+  ) {
+  color: rgb(var(--press-fg));
+}
+.rich-editor
+  .ql-snow.ql-toolbar
+  :is(
+    button:hover,
+    button:focus-visible,
+    button.ql-active,
+    .ql-picker-label:hover,
+    .ql-picker-label.ql-active
+  )
+  .ql-stroke {
+  stroke: rgb(var(--press-fg));
+}
+.rich-editor
+  .ql-snow.ql-toolbar
+  :is(
+    button:hover,
+    button:focus-visible,
+    button.ql-active,
+    .ql-picker-label:hover,
+    .ql-picker-label.ql-active
+  )
+  .ql-fill {
+  fill: rgb(var(--press-fg));
+}
+.rich-editor .ql-snow .ql-picker-options {
+  border: 1px solid rgb(var(--rule));
+  background: rgb(var(--sheet));
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.45);
+}
+.rich-editor .ql-snow .ql-picker.ql-expanded .ql-picker-label {
+  border-color: rgb(var(--rule-soft));
+}
+/* The link editor that pops over the text */
+.rich-editor .ql-snow .ql-tooltip {
+  border: 1px solid rgb(var(--rule));
+  background: rgb(var(--sheet));
+  color: rgb(var(--ink));
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.45);
+  font-family: theme("fontFamily.sans");
+}
+.rich-editor .ql-snow .ql-tooltip input[type="text"] {
+  border: 1px solid rgb(var(--ink-3));
+  background: rgb(var(--paper));
+  color: rgb(var(--ink));
+}
+.rich-editor .ql-snow .ql-tooltip a {
+  color: rgb(var(--press-fg));
+}
+
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Motion. Quiet and quick: it shows what changed, never decorates.
+   One ease for arrivals (fast start, long settle), exits are instant.
+   Reduced motion keeps every state change but drops the travel.
+   --------------------------------------------------------------------------- */
+:root {
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* The section index: the green block slides to the chosen section, the way
+   a block of type slides along the stick. Transform only. */
+.section-block {
+  transition: clip-path 320ms var(--ease-settle);
+}
+.section-tab {
+  transition: background-color 150ms ease;
+}
+
+/* Liking: the heart swells once as it fills. */
+@keyframes like-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.like-pop {
+  animation: like-pop 280ms var(--ease-settle);
+  transform-origin: center;
+}
+
+/* Dialogs: the backdrop dims, the sheet settles into place. */
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+.scrim-in {
+  animation: scrim-in 200ms ease-out;
+}
+.sheet-in {
+  animation: sheet-in 260ms var(--ease-settle);
+}
+
+/* Menus drop in from the control that opened them. */
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.drop-in {
+  animation: drop-in 160ms var(--ease-settle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-block {
+    transition: none;
+  }
+  .like-pop {
+    animation: none;
+  }
+  /* keep the fades, lose the travel */
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes drop-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* The feed between editions: the old stories dim while the next ones load,
+   then come back to full ink. Opacity only, so it holds under reduced motion. */
+.feed-edition {
+  transition: opacity 220ms ease-out;
+}
+.feed-edition.is-refreshing {
+  opacity: 0.4;
+  transition-duration: 120ms;
+}

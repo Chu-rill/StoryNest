@@ -1,10 +1,12 @@
-// UserCard.tsx
 import React from "react";
 import { Link } from "react-router-dom";
-import { UserMinus, UserPlus } from "lucide-react";
+import { UserCheck, UserPlus } from "lucide-react";
+import Avatar from "../ui/Avatar";
+import LoadingSpinner from "../ui/LoadingSpinner";
 
 export interface User {
   _id: string;
+  id?: string;
   username: string;
   email: string;
   bio?: string;
@@ -23,6 +25,7 @@ interface UserCardProps {
   currentUserId: string;
 }
 
+// One row in a follower or following list, set like the People page.
 const UserCard: React.FC<UserCardProps> = ({
   user,
   isFollowing,
@@ -30,57 +33,53 @@ const UserCard: React.FC<UserCardProps> = ({
   isLoading,
   currentUserId,
 }) => {
-  const isOwnProfile = user._id === currentUserId;
-  // console.log(user);
+  // Follow lists arrive with either id shape depending on the endpoint.
+  const id = user._id ?? user.id ?? "";
+  const isSelf = id === currentUserId;
+  const profileUrl = `/user/${id}`;
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 hover:shadow-md transition-shadow">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <Link to={`/user/${user._id}`}>
-            <img
-              src={user.profilePicture}
-              alt={user.username}
-              className="w-12 h-12 rounded-full object-cover hover:opacity-80 transition-opacity"
-            />
-          </Link>
-          <div className="flex-1">
-            <Link
-              to={`/user/${user._id}`}
-              className="font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-            >
-              {user.username}
-            </Link>
-            {user.bio && (
-              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
-                {user.bio}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {!isOwnProfile && (
-          <button
-            onClick={() => onFollowToggle(user._id)}
-            disabled={isLoading}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center space-x-2 ${
-              isFollowing
-                ? "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
-                : "bg-blue-600 text-white hover:bg-blue-700"
-            } ${isLoading ? "opacity-50 cursor-not-allowed" : ""}`}
-          >
-            {isLoading ? (
-              <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <>
-                {isFollowing ? <UserMinus size={16} /> : <UserPlus size={16} />}
-                <span>{isFollowing ? "Unfollow" : "Follow"}</span>
-              </>
-            )}
-          </button>
+    <li className="flex items-start gap-4 py-5">
+      <Link to={profileUrl} tabIndex={-1} aria-hidden="true">
+        <Avatar src={user.profilePicture} fallback={user.username} size="lg" />
+      </Link>
+      <div className="min-w-0 flex-1">
+        <Link
+          to={profileUrl}
+          className="font-head text-head-sm hover:underline"
+        >
+          {user.username}
+        </Link>
+        {user.bio && (
+          <p className="mt-1 line-clamp-2 font-serif text-summary text-ink-2">
+            {user.bio}
+          </p>
         )}
       </div>
-    </div>
+      {!isSelf && (
+        <button
+          type="button"
+          onClick={() => onFollowToggle(id)}
+          disabled={isLoading}
+          aria-pressed={isFollowing}
+          aria-label={`${isFollowing ? "Unfollow" : "Follow"} ${user.username}`}
+          className={`inline-flex min-h-[44px] flex-shrink-0 items-center gap-2 border-2 px-4 font-label text-label disabled:opacity-50 ${
+            isFollowing
+              ? "border-ink text-ink hover:bg-ink hover:text-paper"
+              : "border-press bg-press text-press-on hover:bg-press/90"
+          }`}
+        >
+          {isLoading ? (
+            <LoadingSpinner size="sm" color="current" />
+          ) : isFollowing ? (
+            <UserCheck size={16} aria-hidden="true" />
+          ) : (
+            <UserPlus size={16} aria-hidden="true" />
+          )}
+          {isFollowing ? "Following" : "Follow"}
+        </button>
+      )}
+    </li>
   );
 };
 

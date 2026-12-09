@@ -1,0 +1,452 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T00:00:00Z",
+  "title": "Design System: StoryNest",
+  "extensions": {
+    "colorMeta": {
+      "pressroom-green": {
+        "role": "primary",
+        "displayName": "Pressroom Green",
+        "canonical": "rgb(31 92 74)",
+        "cssVar": "--press",
+        "night": "#2B765F",
+        "tonalRamp": [
+          "#0B231C",
+          "#123A2F",
+          "#1F5C4A",
+          "#2E7A63",
+          "#4F9A82",
+          "#86C9AE",
+          "#BCE2D2",
+          "#E6F3ED"
+        ]
+      },
+      "night-green-text": {
+        "role": "primary",
+        "displayName": "Pressroom Green, read on black",
+        "canonical": "rgb(134 201 174)",
+        "cssVar": "--press-fg (dark)",
+        "tonalRamp": [
+          "#0B231C",
+          "#123A2F",
+          "#1F5C4A",
+          "#2E7A63",
+          "#4F9A82",
+          "#86C9AE",
+          "#BCE2D2",
+          "#E6F3ED"
+        ]
+      },
+      "press-on": {
+        "role": "neutral",
+        "displayName": "Newsprint on Green",
+        "canonical": "rgb(244 243 238)",
+        "cssVar": "--press-on",
+        "night": "#F4F3EE"
+      },
+      "newsprint-paper": {
+        "role": "neutral",
+        "displayName": "Newsprint Paper",
+        "canonical": "rgb(233 232 227)",
+        "cssVar": "--paper",
+        "night": "#141413",
+        "tonalRamp": [
+          "#161616",
+          "#2A2A27",
+          "#3A3A36",
+          "#5E5D57",
+          "#8C8A83",
+          "#C9C7BF",
+          "#E9E8E3",
+          "#F4F3EE"
+        ]
+      },
+      "raised-sheet": {
+        "role": "neutral",
+        "displayName": "Raised Sheet",
+        "canonical": "rgb(244 243 238)",
+        "cssVar": "--sheet",
+        "night": "#1E1E1C"
+      },
+      "press-black": {
+        "role": "neutral",
+        "displayName": "Press Black",
+        "canonical": "rgb(22 22 22)",
+        "cssVar": "--ink",
+        "night": "#ECEBE6",
+        "tonalRamp": [
+          "#161616",
+          "#2A2A27",
+          "#3A3A36",
+          "#5E5D57",
+          "#8C8A83",
+          "#C9C7BF",
+          "#E9E8E3",
+          "#F4F3EE"
+        ]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Ink Secondary",
+        "canonical": "rgb(58 58 54)",
+        "cssVar": "--ink-2",
+        "night": "#C4C2BA"
+      },
+      "ink-metadata": {
+        "role": "neutral",
+        "displayName": "Ink Metadata",
+        "canonical": "rgb(94 93 87)",
+        "cssVar": "--ink-3",
+        "night": "#9A988F"
+      },
+      "column-rule": {
+        "role": "neutral",
+        "displayName": "Column Rule",
+        "canonical": "rgb(22 22 22)",
+        "cssVar": "--rule",
+        "night": "#8C8A83"
+      },
+      "soft-rule": {
+        "role": "neutral",
+        "displayName": "Soft Rule",
+        "canonical": "rgb(201 199 191)",
+        "cssVar": "--rule-soft",
+        "night": "#33332F"
+      },
+      "danger-red": {
+        "role": "error",
+        "displayName": "Danger Red",
+        "canonical": "rgb(164 35 27)",
+        "cssVar": "--danger",
+        "night": "#F08A80",
+        "tonalRamp": [
+          "#3A1C19",
+          "#6E1F18",
+          "#A4231B",
+          "#C8483D",
+          "#F08A80",
+          "#F6B9B1",
+          "#F6E4E0",
+          "#FBF1EF"
+        ]
+      },
+      "danger-tint": {
+        "role": "error",
+        "displayName": "Danger Tint",
+        "canonical": "rgb(246 228 224)",
+        "cssVar": "--danger-tint",
+        "night": "#3A1C19"
+      },
+      "band-newsprint": {
+        "role": "neutral",
+        "displayName": "Band Newsprint (fixed)",
+        "canonical": "#F4F3EE",
+        "tailwind": "newsprint",
+        "note": "Does not flip at night. Only for things printed on the green band."
+      },
+      "band-blackink": {
+        "role": "neutral",
+        "displayName": "Band Blackink (fixed)",
+        "canonical": "#161616",
+        "tailwind": "blackink",
+        "note": "Does not flip at night. Only for things printed on the green band."
+      },
+      "band-green": {
+        "role": "primary",
+        "displayName": "Band Green (fixed)",
+        "canonical": "#1F5C4A",
+        "tailwind": "band",
+        "note": "The masthead field. Does not change at night; focus ring on it is newsprint (.on-band)."
+      }
+    },
+    "typographyMeta": {
+      "nameplate": {
+        "displayName": "Nameplate",
+        "purpose": "STORYNEST on the full front-page band; the compact band uses this cut at 2rem.",
+        "cssClass": "font-nameplate",
+        "textTransform": "uppercase"
+      },
+      "headline-lg": {
+        "displayName": "Headline Large",
+        "purpose": "Front-page lead, article title, copy-desk page titles.",
+        "cssClass": "font-head text-head-lg"
+      },
+      "headline-md": {
+        "displayName": "Headline Medium",
+        "purpose": "Story rows, empty states, search results.",
+        "cssClass": "font-head text-head-md"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Briefs, dialog titles; uppercase over a 3px rule for rail and section headings.",
+        "cssClass": "font-head text-head-sm"
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Section index tabs and Latest/Popular sort.",
+        "cssClass": "font-section",
+        "textTransform": "uppercase"
+      },
+      "body-reading": {
+        "displayName": "Body Reading",
+        "purpose": "Article prose, 65ch max.",
+        "cssClass": "prose"
+      },
+      "body-summary": {
+        "displayName": "Summary",
+        "purpose": "Row summaries, responses, bios, the editor summary field.",
+        "cssClass": "font-serif text-summary"
+      },
+      "body-ui": {
+        "displayName": "UI",
+        "purpose": "Interface sentences and the lead action row.",
+        "cssClass": "text-ui"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, form labels, pagination, footer line.",
+        "cssClass": "font-label text-label",
+        "textTransform": "uppercase"
+      },
+      "folio": {
+        "displayName": "Folio",
+        "purpose": "The running line at the top of every page; the only running label.",
+        "cssClass": "font-label text-folio",
+        "textTransform": "uppercase"
+      },
+      "flag": {
+        "displayName": "Section Flag",
+        "purpose": "Reversed category flag above story headlines.",
+        "cssClass": "flag",
+        "textTransform": "uppercase"
+      },
+      "body-lede": {
+        "displayName": "Lede",
+        "purpose": "Serif line under a page title.",
+        "cssClass": "font-serif text-lede"
+      },
+      "body-dek": {
+        "displayName": "Dek",
+        "purpose": "The lead story summary and the article standfirst; roman.",
+        "cssClass": "font-serif text-dek"
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Bylines, dates, counts, hints.",
+        "cssClass": "text-meta"
+      }
+    },
+    "shadows": [
+      {
+        "name": "menu",
+        "value": "0 10px 30px -12px rgba(0,0,0,0.45)",
+        "purpose": "Account dropdown."
+      },
+      {
+        "name": "dialog",
+        "value": "0 24px 60px -20px rgba(0,0,0,0.5)",
+        "purpose": "Modals, over a 60% ink scrim."
+      },
+      {
+        "name": "toast",
+        "value": "0 6px 20px -8px rgba(0,0,0,0.35)",
+        "purpose": "Notifications."
+      },
+      {
+        "name": "elevated-panel",
+        "value": "0 12px 32px -18px rgba(0,0,0,0.4)",
+        "purpose": "Elevated Card variant for forms. Never on stories."
+      }
+    ],
+    "focus": {
+      "value": "outline: 3px solid rgb(var(--press-fg)); outline-offset: 2px",
+      "purpose": "One focus ring everywhere, in the spot ink."
+    },
+    "motion": [
+      {
+        "name": "colour-change",
+        "value": "150ms ease (transition-colors)",
+        "purpose": "Button and link hover. No movement, no lifts."
+      },
+      {
+        "name": "skeleton-pulse",
+        "value": "animate-pulse, motion-safe only",
+        "purpose": "Feed loading placeholders."
+      }
+    ],
+    "rules": [
+      {
+        "name": "border-weights",
+        "value": "1px soft dividers and fields; 2px buttons and dialogs; 3px section closes and article action bar; 4px under the masthead and above the footer"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "container",
+        "value": "80rem"
+      }
+    ],
+    "provenance": {
+      "imagery": "Code-led; no generated or shipped raster imagery. Covers and avatars are user uploads; fallbacks are initials on the spot ink.",
+      "favicon": "client/public/favicon.svg: green square, newsprint SN in condensed heavy type."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action on a page: Write a story, Post response, Search.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Write a story</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; font-family: 'Archivo Variable', Archivo, 'Arial Narrow', sans-serif; font-stretch: 80%; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.875rem; border-radius: 0; border: 2px solid transparent; cursor: pointer; transition: background-color 150ms, color 150ms, border-color 150ms; } .ds-btn:focus-visible { outline: 3px solid rgb(var(--press-fg, 31 92 74)); outline-offset: 2px; } .ds-btn-primary { background: rgb(var(--press, 31 92 74)); color: rgb(var(--press-on, 244 243 238)); border-color: rgb(var(--press, 31 92 74)); } .ds-btn-primary:hover { background: rgb(var(--press, 31 92 74) / 0.9); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Cancel, pagination, Follow, Edit. Fills with ink on hover.",
+      "html": "<button class=\"ds-btn-outline\">Older stories →</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; font-family: 'Archivo Variable', Archivo, 'Arial Narrow', sans-serif; font-stretch: 80%; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.875rem; border-radius: 0; background: transparent; color: rgb(var(--ink, 22 22 22)); border: 2px solid rgb(var(--ink, 22 22 22)); cursor: pointer; transition: background-color 150ms, color 150ms; } .ds-btn-outline:hover { background: rgb(var(--ink, 22 22 22)); color: rgb(var(--paper, 233 232 227)); } .ds-btn-outline:focus-visible { outline: 3px solid rgb(var(--press-fg, 31 92 74)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive actions: outlined in red at rest, isolated from the main actions, always confirmed.",
+      "html": "<button class=\"ds-btn-danger\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18\"/><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"/><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/></svg>Delete story</button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; font-family: 'Archivo Variable', Archivo, 'Arial Narrow', sans-serif; font-stretch: 80%; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.8125rem; border-radius: 0; background: transparent; color: rgb(var(--danger, 164 35 27)); border: 2px solid rgb(var(--danger, 164 35 27)); cursor: pointer; transition: background-color 150ms, color 150ms; } .ds-btn-danger:hover { background: rgb(var(--danger, 164 35 27)); color: rgb(var(--paper, 233 232 227)); } .ds-btn-danger:focus-visible { outline: 3px solid rgb(var(--press-fg, 31 92 74)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Text input on the paper: raised sheet, square, green focus.",
+      "html": "<label class=\"ds-field-label\" for=\"ds-email\">Email</label><input id=\"ds-email\" class=\"ds-field\" placeholder=\"you@example.com\">",
+      "css": ".ds-field-label { display: block; margin-bottom: 6px; font-family: 'Archivo Variable', Archivo, 'Arial Narrow', sans-serif; font-stretch: 80%; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.8125rem; color: rgb(var(--ink-2, 58 58 54)); } .ds-field { display: block; width: 100%; padding: 10px 12px; font-size: 1rem; font-family: 'Archivo Variable', Archivo, system-ui, sans-serif; background: rgb(var(--sheet, 244 243 238)); color: rgb(var(--ink, 22 22 22)); border: 1px solid rgb(var(--ink-3, 94 93 87)); border-radius: 0; } .ds-field::placeholder { color: rgb(var(--ink-3, 94 93 87)); } .ds-field:focus { outline: none; border-color: rgb(var(--press-fg, 31 92 74)); box-shadow: 0 0 0 2px rgb(var(--press-fg, 31 92 74) / 0.4); }"
+    },
+    {
+      "name": "Masthead Band",
+      "kind": "nav",
+      "refersTo": "masthead-band",
+      "description": "Full-width green band with a 4px black rule; band inks are fixed and don't flip at night.",
+      "html": "<header class=\"ds-band\"><a class=\"ds-band-plate\" href=\"#\">StoryNest</a><p class=\"ds-band-pitch\">Stories written by people like you. Read this week’s, or write the next one.</p><div class=\"ds-band-actions\"><a class=\"ds-band-read\" href=\"#\">Start reading</a><a class=\"ds-band-write\" href=\"#\">Write a story</a></div></header>",
+      "css": ".ds-band { background: #1F5C4A; color: #F4F3EE; border-bottom: 4px solid #161616; padding: 24px; } .ds-band-plate { display: block; font-family: 'Archivo Variable', Archivo, 'Arial Narrow', sans-serif; font-stretch: 62%; font-weight: 900; letter-spacing: -0.02em; text-transform: uppercase; font-size: clamp(3rem, 1.5rem + 6.5vw, 7rem); line-height: 0.85; color: #F4F3EE; text-decoration: none; } .ds-band-pitch { margin: 16px 0 0; max-width: 38rem; font-family: 'Archivo Variable', Archivo, system-ui, sans-serif; font-weight: 600; font-size: 1.125rem; line-height: 1.375; } .ds-band-actions { display: flex; gap: 12px; margin-top: 24px; } .ds-band-read, .ds-band-write { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; font-family: 'Archivo Variable', Archivo, 'Arial Narrow', sans-serif; font-stretch: 80%; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.9375rem; text-decoration: none; border-radius: 0; } .ds-band-read { background: #F4F3EE; color: #161616; border: 3px solid #F4F3EE; } .ds-band-read:hover { background: #FFFFFF; } .ds-band-write { background: #161616; color: #F4F3EE; border: 3px solid #161616; } .ds-band-write:hover { background: rgb(22 22 22 / 0.85); } .ds-band a:focus-visible { outline: 3px solid #F4F3EE; outline-offset: 2px; }"
+    },
+    {
+      "name": "Folio and Section Index",
+      "kind": "nav",
+      "refersTo": "section-tab",
+      "description": "The running folio line, then ruled section tabs with the active one reversed in green and a 3px close.",
+      "html": "<div class=\"ds-folio\"><span>Front page · Latest</span><span>Tuesday, December 8, 2026</span></div><nav class=\"ds-sections\"><button class=\"ds-tab ds-tab-active\" aria-pressed=\"true\">All</button><button class=\"ds-tab\">Technology</button><button class=\"ds-tab\">Travel</button><button class=\"ds-tab\">Food</button></nav>",
+      "css": ".ds-folio { display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid rgb(var(--rule, 22 22 22)); font-family: 'Archivo Variable', Archivo, 'Arial Narrow', sans-serif; font-stretch: 80%; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.6875rem; color: rgb(var(--ink-2, 58 58 54)); } .ds-sections { display: flex; border-left: 1px solid rgb(var(--rule, 22 22 22)); border-bottom: 3px solid rgb(var(--rule, 22 22 22)); } .ds-tab { display: flex; align-items: center; min-height: 44px; padding: 0 14px; background: transparent; color: rgb(var(--ink, 22 22 22)); border: 0; border-right: 1px solid rgb(var(--rule, 22 22 22)); border-radius: 0; font-family: 'Archivo Variable', Archivo, 'Arial Narrow', sans-serif; font-stretch: 75%; font-weight: 800; text-transform: uppercase; font-size: 1.0625rem; line-height: 1; cursor: pointer; } .ds-tab:hover { background: rgb(var(--sheet, 244 243 238)); } .ds-tab-active, .ds-tab-active:hover { background: rgb(var(--press, 31 92 74)); color: rgb(var(--press-on, 244 243 238)); } .ds-tab:focus-visible { outline: 3px solid rgb(var(--press-fg, 31 92 74)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Story Row",
+      "kind": "card",
+      "refersTo": "section-flag",
+      "description": "A story printed on the paper: flag, condensed headline, byline with counts as words, serif summary. Flat, no box.",
+      "html": "<article class=\"ds-story\"><span class=\"ds-flag\">Travel</span><h2 class=\"ds-story-head\"><a href=\"#\">The bus route that taught me my city</a></h2><p class=\"ds-byline\"><span class=\"ds-avatar\">SE</span><strong>sefa</strong> · about 7 hours ago · 7 min read · 21 likes · 7 responses</p><p class=\"ds-summary\">A short summary of the story that sits under the title and invites the reader in to keep going.</p></article>",
+      "css": ".ds-story { padding: 24px 0; border-top: 1px solid rgb(var(--rule-soft, 201 199 191)); } .ds-flag { display: inline-block; background: rgb(var(--press, 31 92 74)); color: rgb(var(--press-on, 244 243 238)); padding: 4px 8px; font-family: 'Archivo Variable', Archivo, 'Arial Narrow', sans-serif; font-stretch: 85%; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; font-size: 0.75rem; line-height: 1; } .ds-story-head { margin: 10px 0 0; font-family: 'Archivo Variable', Archivo, 'Arial Narrow', sans-serif; font-stretch: 70%; font-weight: 850; letter-spacing: -0.01em; font-size: 1.875rem; line-height: 1.02; text-wrap: balance; } .ds-story-head a { color: rgb(var(--ink, 22 22 22)); text-decoration: none; } .ds-story-head a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; } .ds-byline { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-family: 'Archivo Variable', Archivo, system-ui, sans-serif; font-size: 0.875rem; color: rgb(var(--ink-3, 94 93 87)); } .ds-byline strong { color: rgb(var(--ink, 22 22 22)); font-weight: 600; } .ds-avatar { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; background: rgb(var(--press, 31 92 74)); color: rgb(var(--press-on, 244 243 238)); font-family: 'Archivo Variable', Archivo, 'Arial Narrow', sans-serif; font-stretch: 70%; font-weight: 850; font-size: 0.625rem; } .ds-summary { margin: 12px 0 0; max-width: 40rem; font-family: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif; font-size: 1.0625rem; line-height: 1.625; color: rgb(var(--ink-2, 58 58 54)); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Community Weekly",
+    "overview": "StoryNest is set as a neighbourhood weekly whose readers write the columns. The feed is this week's front page and every writer is a contributor. Three inks do all the work: newsprint paper, black ink, and one spot ink, pressroom green. Headlines carry the visual weight, set in a condensed, heavy news grotesk; the reading text is a calm serif in a single column. One 12-column grid places everything, and heavy ink rules divide it the way a printed page is divided.\n\nThe system refuses two easy defaults: the white Medium column with thumbnails, and the broadsheet pastiche of italic serifs and hairlines. It is meant to be easy to scan and not precious. Density is a newspaper's: stories sit directly on the paper, separated by rules rather than boxed in cards, and the interface speaks in the same condensed face as the headlines.\n\nAt night the paper turns black and the type turns to newsprint, but the green band and everything printed on it stay exactly as they are. The paper is the same paper.",
+    "keyCharacteristics": [
+      "Newsprint ground, black ink, one spot ink (pressroom green) that owns the masthead, the active section, section flags, links and focus.",
+      "Condensed heavy Archivo for headlines, flags and interface; Source Serif 4 for anything read at length.",
+      "Square corners everywhere; stories are flat on the paper, separated by ink rules.",
+      "A running folio tells the reader where they are; it is the only label above content.",
+      "State is shown by a mark (filled heart, underline, reversed tab) as well as by colour."
+    ],
+    "rules": [
+      {
+        "name": "The One Spot Ink Rule",
+        "body": "Green is the only colour besides paper, ink and danger. It marks where the reader is (masthead, active section, flags) and what they can act on (links, focus, primary action). Never introduce a second accent, and never use green as a decorative wash.",
+        "section": "colors"
+      },
+      {
+        "name": "The Band Doesn't Flip Rule",
+        "body": "The masthead band is green with newsprint type in both themes. Anything set on it uses the fixed band inks, never `paper`/`ink` tokens, which would invert at night and break the band.",
+        "section": "colors"
+      },
+      {
+        "name": "The Danger Is Only Danger Rule",
+        "body": "Red appears only for destruction and errors. A red element is always either a delete or a failure.",
+        "section": "colors"
+      },
+      {
+        "name": "The Headlines Carry The Weight Rule",
+        "body": "Size and weight go to headlines, never to chrome. Nothing in the interface is heavier or larger than the headline it serves.",
+        "section": "typography"
+      },
+      {
+        "name": "The Serif Is For Reading Rule",
+        "body": "Source Serif 4 is used only for text meant to be read (article body, summaries, standfirsts, page intros, responses, confirmation copy). Interface text is never serif.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Grid Rule",
+        "body": "Everything aligns to the 12-column grid inside the 80rem container. Don't introduce free-floating centred blocks on feed pages.",
+        "section": "layout"
+      },
+      {
+        "name": "The Folio Rule",
+        "body": "Every page has a folio, and the folio is the only running label. Nothing else sits above a heading as a small label line.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Story Rule",
+        "body": "A story never has a shadow, a background box or a hover lift. If a story needs separating, use a rule.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Square Corner Rule",
+        "body": "No rounded corners anywhere. A radius is a sign the component came from somewhere else.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do put pressroom green only on the masthead band, the active section, section flags, links, tags, focus, liked/shared state and the primary action.",
+      "Do use the fixed band inks (`band-newsprint`, `band-blackink`) for anything printed on the green band, so it doesn't flip at night.",
+      "Do keep every corner square (0) and every story flat on the paper, separated by 1px soft rules or 1–3px ink rules.",
+      "Do give every page a folio line (small uppercase label over a 1px ink rule) that says where the reader is.",
+      "Do write counts as words (\"12 likes\", \"1 response\") and only when the count is above zero; at zero, show the verb (\"Like\", \"Respond\").",
+      "Do outline destructive actions in red, set them apart from the main actions by space, say what will be lost, and confirm in a dialog.",
+      "Do show state with a mark as well as a colour: a filled heart, a reversed tab, a 3px underline, an alert icon beside an error.",
+      "Do write copy to people as writers and readers, warmly and plainly: \"Welcome back\", \"This page isn’t in the paper\", \"Every paper starts with someone’s first story.\"",
+      "Do write toasts as a short past-tense fact on success (\"Response posted\", \"Story deleted\", \"Link copied. Paste it anywhere to share the story.\") and, on failure, what didn't happen plus what to do: \"Couldn’t post your response. Try again.\" Use the curly apostrophe.",
+      "Do keep tap targets at least 44px for primary controls."
+    ],
+    "donts": [
+      "Don't add a second accent colour or use green as a background wash outside the band, flags and active tab.",
+      "Don't use `paper` or `ink` tokens on the green band.",
+      "Don't round corners, and don't put shadows, card boxes or hover lifts on stories.",
+      "Don't use a filled red button at rest, or place a delete next to the main action.",
+      "Don't put eyebrows, kickers or small label lines above headings. The folio is the only running label; the reversed category flag is the only thing that sits directly above a story headline.",
+      "Don't show zero counts (\"0 likes\") or bare numerals beside icons; a count is a number and a noun.",
+      "Don't invent community size, activity numbers, featured writers or quotes in copy.",
+      "Don't call people \"users\" or \"creators\" in copy, and don't use marketing language or exclamation marks in toasts.",
+      "Don't use serif for interface text, or the condensed grotesk for long reading text."
+    ],
+    "knownGaps": [
+      "EditProfile, Followers / Following, ImageUpload and MarkdownEditor received the token codemod but no hand-tuning.",
+      "client/src/components/post/RichTextEditor.tsx carries a pre-existing TypeScript error.",
+      "Talked-about tags show bare numerals beside each tag.",
+      "Briefs print the category as small green uppercase text above the headline (kicker-like) instead of a reversed flag.",
+      "Like-failure toast wording differs between feed and article; the article form is the house voice."
+    ]
+  }
+}

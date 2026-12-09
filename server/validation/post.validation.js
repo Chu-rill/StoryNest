@@ -1,4 +1,5 @@
 const Joi = require("joi");
+const { CATEGORIES } = require("../constants/categories");
 
 const postValidation = {
   create: Joi.object({
@@ -32,11 +33,12 @@ const postValidation = {
           "Tags can only contain letters, numbers, underscores and hyphens",
       }),
     category: Joi.string()
-      .valid("Technology", "Travel", "Food", "Lifestyle", "Other")
+      .valid(...CATEGORIES)
       .default("Other")
       .messages({
         "any.only": "Invalid category selected",
       }),
+    format: Joi.string().valid("rich", "markdown").default("rich"),
   }),
 
   update: Joi.object({
@@ -52,13 +54,8 @@ const postValidation = {
           .pattern(/^[a-zA-Z0-9_-]+$/)
       )
       .max(5),
-    category: Joi.string().valid(
-      "Technology",
-      "Travel",
-      "Food",
-      "Lifestyle",
-      "Other"
-    ),
+    category: Joi.string().valid(...CATEGORIES),
+    format: Joi.string().valid("rich", "markdown"),
   }),
 
   comment: Joi.object({

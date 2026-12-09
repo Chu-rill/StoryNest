@@ -1,4 +1,4 @@
-import React from "react";
+import React, { lazy } from "react";
 import {
   BrowserRouter as Router,
   Routes,
@@ -10,21 +10,23 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Layout from "./components/common/Layout";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 
+// The front page ships in the first download; every other page, and the
+// editors and Markdown/highlighting code they carry, loads when visited.
 // Public Pages
 import HomePage from "./pages/home/HomePage";
-import LoginPage from "./pages/auth/LoginPage";
-import RegisterPage from "./pages/auth/RegisterPage";
-import OAuthCallbackPage from "./pages/auth/OAuthCallbackPage";
-import PostDetailPage from "./pages/post/PostDetailPage";
-import SearchPage from "./pages/search/SearchPage";
-import NotFoundPage from "./pages/NotFoundPage";
+const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
+const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
+const OAuthCallbackPage = lazy(() => import("./pages/auth/OAuthCallbackPage"));
+const PostDetailPage = lazy(() => import("./pages/post/PostDetailPage"));
+const SearchPage = lazy(() => import("./pages/search/SearchPage"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 // Protected Pages
-import CreatePostPage from "./pages/post/CreatePostPage";
-import ProfilePage from "./pages/user/ProfilePage";
-import EditProfilePage from "./pages/user/EditProfilePage";
-import EditPostPage from "./pages/post/EditPostPage";
-import UsersPage from "./pages/user/DiscoverUsers";
+const CreatePostPage = lazy(() => import("./pages/post/CreatePostPage"));
+const ProfilePage = lazy(() => import("./pages/user/ProfilePage"));
+const EditProfilePage = lazy(() => import("./pages/user/EditProfilePage"));
+const EditPostPage = lazy(() => import("./pages/post/EditPostPage"));
+const UsersPage = lazy(() => import("./pages/user/DiscoverUsers"));
 
 function App() {
   return (

@@ -2,12 +2,34 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#1F5C4A" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>StoryNest - Connect, Share, Discover</title>
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Apply the theme before first paint (mirrors ThemeContext) to avoid a
+      // flash of the wrong theme.
+      (function () {
+        var theme;
+        try {
+          theme = localStorage.getItem("theme");
+        } catch (e) {}
+        if (theme !== "light" && theme !== "dark") {
+          theme = window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        }
+        document.documentElement.classList.add(theme);
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
+    <!-- The Latin cuts every page needs first; the rest load by unicode-range. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2" />
+    <title>StoryNest: stories written by people like you</title>
     <meta
       name="description"
-      content="A modern social media and blogging platform to connect, share ideas, and discover amazing content"
+      content="Read stories written by people like you, or write the next one."
     />
   </head>
   <body>

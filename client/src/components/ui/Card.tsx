@@ -1,67 +1,54 @@
-import React from 'react';
+import React from "react";
 
 interface CardProps {
   children: React.ReactNode;
   className?: string;
+  /** Kept for compatibility; cards no longer move on hover. */
   hoverable?: boolean;
-  variant?: 'default' | 'elevated' | 'outlined';
+  variant?: "default" | "elevated" | "outlined";
 }
 
-const Card: React.FC<CardProps> = ({ 
-  children, 
-  className = '', 
-  hoverable = false,
-  variant = 'default'
+// A sheet laid on the newsprint. Used for forms and panels, never for stories.
+const Card: React.FC<CardProps> = ({
+  children,
+  className = "",
+  variant = "default",
 }) => {
   const variantClasses = {
-    default: 'bg-white dark:bg-gray-800 shadow-md border border-gray-200 dark:border-gray-700',
-    elevated: 'bg-white dark:bg-gray-800 shadow-lg border-0',
-    outlined: 'bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-700 shadow-none'
+    default: "bg-sheet border border-rule-soft",
+    elevated:
+      "bg-sheet border border-rule-soft shadow-[0_12px_32px_-18px_rgba(0,0,0,0.4)]",
+    outlined: "bg-transparent border-2 border-rule",
   };
 
   return (
-    <div 
-      className={`
-        ${variantClasses[variant]}
-        rounded-xl
-        overflow-hidden 
-        transition-all duration-300
-        ${hoverable ? 'hover:-translate-y-2 hover:shadow-xl hover:shadow-blue-500/10' : ''}
-        ${className}
-      `}
-    >
-      {children}
-    </div>
+    <div className={`${variantClasses[variant]} ${className}`}>{children}</div>
   );
 };
 
-export const CardHeader: React.FC<{ children: React.ReactNode; className?: string }> = ({ 
-  children, 
-  className = '' 
-}) => {
-  return (
-    <div className={`p-6 border-b border-gray-100 dark:border-gray-700/50 bg-gray-50/50 dark:bg-gray-750 ${className}`}>
-      {children}
-    </div>
-  );
-};
+export const CardHeader: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+}> = ({ children, className = "" }) => (
+  <div className={`border-b border-rule-soft px-6 py-5 ${className}`}>
+    {children}
+  </div>
+);
 
-export const CardBody: React.FC<{ children: React.ReactNode; className?: string }> = ({ 
-  children, 
-  className = '' 
-}) => {
-  return <div className={`p-6 ${className}`}>{children}</div>;
-};
+export const CardBody: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+}> = ({ children, className = "" }) => (
+  <div className={`p-6 ${className}`}>{children}</div>
+);
 
-export const CardFooter: React.FC<{ children: React.ReactNode; className?: string }> = ({ 
-  children, 
-  className = '' 
-}) => {
-  return (
-    <div className={`p-6 border-t border-gray-100 dark:border-gray-700/50 bg-gray-50/30 dark:bg-gray-800/30 ${className}`}>
-      {children}
-    </div>
-  );
-};
+export const CardFooter: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+}> = ({ children, className = "" }) => (
+  <div className={`border-t border-rule-soft px-6 py-4 ${className}`}>
+    {children}
+  </div>
+);
 
 export default Card;

@@ -1,5 +1,33 @@
 const PostRepository = require("../repository/post.repository");
 const { NotFoundError } = require("../utils/errors");
+const { sanitizeStoryContent } = require("../utils/sanitize");
+
+// The public shape of a post in any list (feed, search, a writer's page), so
+// every list renders with the same story rows on the client.
+const toListPost = (post) => ({
+  id: post._id,
+  title: post.title,
+  summary: post.summary,
+  content: post.content,
+  format: post.format,
+  image: post.image,
+  author:
+    post.author && post.author.username
+      ? {
+          id: post.author._id,
+          username: post.author.username,
+          profilePicture: post.author.profilePicture,
+          bio: post.author.bio,
+        }
+      : null,
+  category: post.category,
+  tags: post.tags || [],
+  likes: post.likes ? post.likes.length : 0,
+  shareCount: post.shareCount || 0,
+  commentsCount: post.comments ? post.comments.length : 0,
+  createdAt: post.createdAt,
+  updatedAt: post.updatedAt,
+});
 
 class PostService {
   constructor() {
@@ -8,6 +36,10 @@ class PostService {
 
   async createPost(postData) {
     try {
+      postData = {
+        ...postData,
+        content: sanitizeStoryContent(postData.content, postData.format),
+      };
       const post = await this.postRepository.createPost(postData);
       return {
         status: "success",
@@ -20,6 +52,8 @@ class PostService {
           content: post.content,
           format: post.format,
           image: post.image,
+          category: post.category,
+          tags: post.tags,
         },
       };
     } catch (error) {
@@ -66,19 +100,19 @@ class PostService {
     }
   }
 
-  async getAllPosts(query) {
+  // An empty page is a valid answer (a new site, an unused category), not an
+  // error: it returns 200 with an empty list so the client can show its
+  // empty state. `viewerId` is optional and only personalises like/share flags.
+  async getAllPosts(query, viewerId) {
     try {
       const result = await this.postRepository.getAllPosts(query);
-      if (!result || result.posts.length === 0) {
-        throw new NotFoundError("No posts found");
-      }
-      if (query.page < 1) {
-        throw new Error("Page number must be greater than 0");
-      }
+      const viewer = viewerId ? String(viewerId) : null;
       return {
         status: "success",
         statusCode: 200,
-        message: "Posts retrieved successfully",
+        message: result.posts.length
+          ? "Posts retrieved successfully"
+          : "No posts match this view",
         posts: result.posts.map((post) => ({
           id: post._id,
           title: post.title,
@@ -97,13 +131,20 @@ class PostService {
           category: post.category,
           tags: post.tags || [],
           likes: post.likes ? post.likes.length : 0,
+          isLiked: viewer
+            ? (post.likes || []).some((id) => String(id) === viewer)
+            : false,
+          shareCount: post.shareCount || 0,
+          hasShared: viewer
+            ? (post.shares || []).some((s) => String(s.user) === viewer)
+            : false,
           commentsCount: post.comments ? post.comments.length : 0,
           createdAt: post.createdAt,
           updatedAt: post.updatedAt,
         })),
         pagination: {
           total: result.total,
-          totalPages: result.totalPages,
+          totalPages: Math.max(1, result.totalPages),
           currentPage: result.currentPage,
           limit: query.limit || 10,
         },
@@ -111,8 +152,8 @@ class PostService {
     } catch (error) {
       return {
         status: "error",
-        statusCode: 400,
-        message: error.message,
+        statusCode: 500,
+        message: "Could not load posts",
       };
     }
   }
@@ -129,15 +170,7 @@ class PostService {
         status: "success",
         message: "Posts retrieved successfully",
         statusCode: 200,
-        posts: posts.map((post) => ({
-          id: post._id,
-          title: post.title,
-          summary: post.summary,
-          content: post.content,
-          image: post.image,
-          likes: post.likes ? post.likes.length : 0,
-          commentsCount: post.comments ? post.comments.length : 0,
-        })),
+        posts: posts.map(toListPost),
         totalPosts: posts.length,
         totalPages: Math.ceil(posts.length / 20),
         currentPage: 1,
@@ -154,6 +187,16 @@ class PostService {
 
   async updatePost(id, updateData) {
     try {
+      if (typeof updateData.content === "string") {
+        // An edit may not resend the format; fall back to the stored one.
+        const format =
+          updateData.format ||
+          (await this.postRepository.findPostById(id))?.format;
+        updateData = {
+          ...updateData,
+          content: sanitizeStoryContent(updateData.content, format),
+        };
+      }
       const post = await this.postRepository.updatePost(
         id,
         updateData,
@@ -204,6 +247,8 @@ class PostService {
         status: "success",
         statusCode: 200,
         message: "Post liked successfully",
+        likesCount: post.likes.length,
+        isLiked: true,
         post: {
           id: post._id,
           title: post.title,
@@ -228,6 +273,8 @@ class PostService {
         status: "success",
         statusCode: 200,
         message: "Post unliked successfully",
+        likesCount: post.likes.length,
+        isLiked: false,
         post: {
           id: post._id,
           title: post.title,
@@ -354,13 +401,7 @@ class PostService {
         status: "success",
         message: "Posts retrieved successfully",
         statusCode: 200,
-        posts: post.map((post) => ({
-          id: post._id,
-          title: post.title,
-          summary: post.summary,
-          content: post.content,
-          image: post.image,
-        })),
+        posts: post.map(toListPost),
         totalPosts: post.length,
         totalPages: Math.ceil(post.length / 20),
         currentPage: 1,

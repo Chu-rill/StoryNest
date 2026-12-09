@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { CATEGORIES } = require("../constants/categories");
 
 const PostSchema = new mongoose.Schema(
   {
@@ -72,7 +73,7 @@ const PostSchema = new mongoose.Schema(
     ],
     category: {
       type: String,
-      enum: ["Technology", "Travel", "Food", "Lifestyle", "Other"],
+      enum: CATEGORIES,
       default: "Other",
     },
   },

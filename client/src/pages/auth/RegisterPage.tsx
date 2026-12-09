@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -9,31 +9,44 @@ import Button from "../../components/ui/Button";
 import Card, { CardBody } from "../../components/ui/Card";
 import { Mail, Lock, User, Eye, EyeOff } from "lucide-react";
 import toast from "react-hot-toast";
+import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+import { isOnTheWayToWrite } from "../../components/auth/writeIntent";
 
 const registerSchema = z
   .object({
     username: z
       .string()
-      .min(3, "Username must be at least 3 characters")
-      .max(20, "Username must be at most 20 characters")
+      .min(3, "Use at least 3 characters")
+      .max(20, "Use 20 characters or fewer")
       .regex(
         /^[a-zA-Z0-9_]+$/,
-        "Username can only contain letters, numbers, and underscores"
+        "Use only letters, numbers and underscores (_)",
       ),
-    email: z.string().email("Please enter a valid email address"),
-    password: z.string().min(6, "Password must be at least 6 characters"),
+    email: z.string().email("Enter an email address, like name@example.com"),
+    // Matches the server's rule, so a password is never accepted here and
+    // then refused on submit.
+    password: z
+      .string()
+      .min(6, "Use at least 6 characters")
+      .regex(
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+        "Add a capital letter, a small letter and a number",
+      ),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
+    message: "These don’t match the password above",
     path: ["confirmPassword"],
   });
 
 type RegisterFormData = z.infer<typeof registerSchema>;
 
 const RegisterPage: React.FC = () => {
+  useDocumentTitle("Create an account");
   const { register: registerUser } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const writing = isOnTheWayToWrite(location);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showPassword2, setShowPassword2] = useState(false);
@@ -50,11 +63,23 @@ const RegisterPage: React.FC = () => {
     setIsLoading(true);
     try {
       await registerUser(data.username, data.email, data.password);
-      toast.success("Account created successfully!");
-      navigate("/login");
+      toast.success(`Welcome to StoryNest, ${data.username}.`);
+      const from = (location.state as { from?: { pathname?: string } } | null)
+        ?.from?.pathname;
+      navigate(from || "/", {
+        replace: true,
+        state: writing ? { firstStory: true } : undefined,
+      });
     } catch (error: any) {
-      const errorMessage =
-        error.response?.data?.message || "Failed to create account";
+      // The server's messages are written for developers; say what the
+      // writer can do instead.
+      const raw: string = error.response?.data?.message || "";
+      let errorMessage = "Couldn’t create your account. Try again.";
+      if (/email.*exists/i.test(raw))
+        errorMessage =
+          "There’s already an account with that email. Log in instead.";
+      else if (/E11000|username/i.test(raw))
+        errorMessage = "That username is taken. Try another.";
       toast.error(errorMessage);
     } finally {
       setIsLoading(false);
@@ -62,28 +87,44 @@ const RegisterPage: React.FC = () => {
   };
 
   const handleGoogleLogin = () => {
+    // The OAuth round trip leaves the app, so router state can't carry the
+    // destination; park it for OAuthCallbackPage to pick up.
+    const from = (location.state as { from?: { pathname?: string } } | null)
+      ?.from?.pathname;
+    if (from) sessionStorage.setItem("returnTo", from);
+    else sessionStorage.removeItem("returnTo");
     const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:5001";
     window.location.href = `${apiUrl}/auth/google`;
   };
 
   return (
-    <div className="min-h-[calc(100vh-64px)] flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <h2 className="text-center text-3xl font-extrabold text-gray-900 dark:text-white">
-          Create your account
-        </h2>
-        <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-400">
-          Already have an account?{" "}
-          <Link
-            to="/login"
-            className="font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300"
-          >
-            Log in
-          </Link>
+    <div className="mx-auto max-w-md pb-12">
+      <hr className="border-rule" />
+      <h1 className="mt-6 font-head text-head-lg">
+        {writing ? "Write your first story" : "Join StoryNest"}
+      </h1>
+      <p className="mt-3 font-serif text-lede text-ink-2">
+        {writing
+          ? "Make an account first. It takes a minute, and you’ll go straight to the editor."
+          : "Reading is open to everyone; an account lets you write, like, respond and follow."}{" "}
+        Already have one?{" "}
+        <Link
+          to="/login"
+          state={location.state}
+          className="font-sans font-semibold text-press-fg underline"
+        >
+          Log in
+        </Link>
+      </p>
+      {writing && (
+        <p className="mt-4 border-y border-rule-soft py-3 text-meta text-ink-2">
+          In the editor you write in rich text or Markdown, add a cover image if
+          you like, and pick a section to run in. You can edit a story after
+          it’s published.
         </p>
-      </div>
+      )}
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+      <div className="mt-8">
         <Card>
           <CardBody>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -93,136 +134,81 @@ const RegisterPage: React.FC = () => {
                 {...register("username")}
                 fullWidth
                 error={errors.username?.message}
-                icon={
-                  <User
-                    size={18}
-                    className="text-gray-500 dark:text-gray-400"
-                  />
-                }
+                icon={<User size={18} className="text-ink-3" />}
                 placeholder="johndoe"
               />
 
               <Input
-                label="Email Address"
+                label="Email"
                 type="email"
                 {...register("email")}
                 fullWidth
                 error={errors.email?.message}
-                icon={
-                  <Mail
-                    size={18}
-                    className="text-gray-500 dark:text-gray-400"
-                  />
-                }
+                icon={<Mail size={18} className="text-ink-3" />}
                 placeholder="you@example.com"
               />
 
-              <div className=" relative">
+              <div className="relative">
                 <Input
                   label="Password"
                   type={showPassword ? "text" : "password"}
                   {...register("password")}
                   fullWidth
                   error={errors.password?.message}
-                  icon={
-                    <Lock
-                      size={18}
-                      className="text-gray-500 dark:text-gray-400"
-                    />
-                  }
-                  placeholder="••••••••"
+                  hint="At least 6 characters, with a capital letter, a small letter and a number."
+                  icon={<Lock size={18} className="text-ink-3" />}
                 />
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setShowPassword(!showPassword);
-                  }}
-                  className="focus:outline-none absolute top-[60%] left-[90%]"
-                  tabIndex={-1}
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  className="absolute right-0 top-[26px] inline-flex h-[46px] w-11 items-center justify-center text-ink-3 hover:text-ink"
                 >
                   {showPassword ? (
-                    <EyeOff
-                      size={18}
-                      className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-                    />
+                    <EyeOff size={18} aria-hidden="true" />
                   ) : (
-                    <Eye
-                      size={18}
-                      className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-                    />
+                    <Eye size={18} aria-hidden="true" />
                   )}
                 </button>
               </div>
 
-              <div className=" relative">
+              <div className="relative">
                 <Input
-                  label="Confirm Password"
+                  label="Confirm password"
                   type={showPassword2 ? "text" : "password"}
                   {...register("confirmPassword")}
                   fullWidth
                   error={errors.confirmPassword?.message}
-                  icon={
-                    <Lock
-                      size={18}
-                      className="text-gray-500 dark:text-gray-400"
-                    />
-                  }
-                  placeholder="••••••••"
+                  icon={<Lock size={18} className="text-ink-3" />}
                 />
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setShowPassword2(!showPassword2);
-                  }}
-                  className="focus:outline-none absolute top-[60%] left-[90%]"
-                  tabIndex={-1}
+                  onClick={() => setShowPassword2(!showPassword2)}
+                  aria-label={showPassword2 ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword2}
+                  className="absolute right-0 top-[26px] inline-flex h-[46px] w-11 items-center justify-center text-ink-3 hover:text-ink"
                 >
                   {showPassword2 ? (
-                    <EyeOff
-                      size={18}
-                      className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-                    />
+                    <EyeOff size={18} aria-hidden="true" />
                   ) : (
-                    <Eye
-                      size={18}
-                      className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-                    />
+                    <Eye size={18} aria-hidden="true" />
                   )}
                 </button>
               </div>
 
-              <div className="text-sm text-gray-600 dark:text-gray-400">
-                By signing up, you agree to our{" "}
-                <Link
-                  to="/terms"
-                  className="font-medium text-blue-600 hover:underline dark:text-blue-400"
-                >
-                  Terms of Service
-                </Link>{" "}
-                and{" "}
-                <Link
-                  to="/privacy"
-                  className="font-medium text-blue-600 hover:underline dark:text-blue-400"
-                >
-                  Privacy Policy
-                </Link>
-                .
-              </div>
-
               <Button type="submit" fullWidth isLoading={isLoading}>
-                Create Account
+                Create account
               </Button>
 
               <div className="mt-6">
                 <div className="relative">
                   <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-gray-300 dark:border-gray-600"></div>
+                    <div className="w-full border-t border-rule-soft"></div>
                   </div>
                   <div className="relative flex justify-center text-sm">
-                    <span className="px-2 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400">
-                      Or continue with
+                    <span className="bg-sheet px-3 font-label text-folio text-ink-3">
+                      or
                     </span>
                   </div>
                 </div>
@@ -231,9 +217,13 @@ const RegisterPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleGoogleLogin}
-                    className="w-full flex items-center justify-center gap-3 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm bg-white dark:bg-gray-800 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
+                    className="flex min-h-[44px] w-full items-center justify-center gap-3 border-2 border-ink bg-transparent px-4 text-ui font-semibold text-ink hover:bg-paper"
                   >
-                    <svg className="w-5 h-5" viewBox="0 0 24 24">
+                    <svg
+                      className="h-5 w-5"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
                       <path
                         fill="#4285F4"
                         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
